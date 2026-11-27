@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block titulo %}Termo de uso e privacidade{% endblock %}
+{% block conteudo %}
+<section class="cartao">
+  <h1>Termo de uso e privacidade (LGPD)</h1>
+  {% if erro %}<p class="msg msg-erro" role="alert">{{ erro }}</p>{% endif %}
+  <ol>
+    <li>O Rastreio Reciclável é um <strong>protótipo acadêmico</strong> com dados fictícios. Nada aqui tem valor jurídico, fiscal ou financeiro.</li>
+    <li>Coletamos apenas seu <strong>nome e e-mail</strong>, usados para identificação e para registrar quem fez cada ação. Não registramos dados de catadores individuais.</li>
+    <li>As ações que alteram dados ficam em uma trilha de auditoria por no mínimo 5 anos. Registros de lotes, comprovantes e auditoria não são apagados.</li>
+    <li>Você pode pedir a anonimização dos seus dados pessoais ao Administrador: nome e e-mail serão substituídos e a trilha de auditoria será preservada.</li>
+    <li>Cada usuário vê apenas os dados da própria organização, exceto a vitrine, a consulta pública de comprovantes e os perfis Gestora e Admin.</li>
+  </ol>
+  <form method="post">
+    {{ csrf_campo() }}
+    <div class="campo-check"><input type="checkbox" id="f-aceito" name="aceito" value="sim" required><label for="f-aceito">Li e aceito o termo de uso e privacidade.</label></div>
+    <button type="submit" class="botao">Aceitar e continuar</button>
+  </form>
+</section>
+{% endblock %}

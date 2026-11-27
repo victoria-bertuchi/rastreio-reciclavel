@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, selecao, erros_gerais %}
+{% block titulo %}{{ 'Editar' if org else 'Nova' }} organização{% endblock %}
+{% block conteudo %}
+<h1>{{ 'Editar' if org else 'Cadastrar' }} {{ tipos[tipo]|lower }}</h1>
+{{ erros_gerais(erros) }}
+<form method="post" class="cartao" novalidate>
+  {{ csrf_campo() }}<input type="hidden" name="tipo" value="{{ tipo }}">
+  {{ campo('razao_social', 'Razão social', form, erros, obrigatorio=True) }}
+  {{ campo('cnpj', 'CNPJ', form, erros, obrigatorio=True, ajuda='14 dígitos, com ou sem pontuação.', attrs='inputmode="numeric" autocomplete="off"') }}
+  {{ campo('email', 'E-mail', form, erros, tipo='email', obrigatorio=True) }}
+  {% if tipo == 'empresa' %}{{ campo('setor', 'Setor', form, erros, obrigatorio=True) }}{% endif %}
+  {{ campo('municipio', 'Município', form, erros, obrigatorio=(tipo in ('cooperativa', 'destinatario'))) }}
+  <div class="campo{% if erros.get('uf') %} com-erro{% endif %}">
+    <label for="f-uf">UF{% if tipo in ('cooperativa', 'destinatario') %} <span aria-hidden="true">*</span>{% endif %}</label>
+    <select id="f-uf" name="uf" {% if erros.get('uf') %}aria-invalid="true" aria-describedby="e-uf"{% endif %}><option value="">Selecione…</option>
+    {% for uf in ufs %}<option value="{{ uf }}" {% if form.get('uf') == uf %}selected{% endif %}>{{ uf }}</option>{% endfor %}</select>
+    {% if erros.get('uf') %}<p id="e-uf" class="erro-campo">{{ erros['uf'] }}</p>{% endif %}
+  </div>
+  {% if tipo == 'destinatario' %}
+  <fieldset class="campo{% if erros.get('materiais') %} com-erro{% endif %}"><legend>Materiais aceitos *</legend>
+    {% for m in materiais %}<div class="campo-check"><input type="checkbox" id="m-{{ m.id }}" name="materiais" value="{{ m.id }}" {% if m.id in materiais_sel %}checked{% endif %}><label for="m-{{ m.id }}">{{ m.nome }}{% if not m.ativo %} (inativo){% endif %}</label></div>{% endfor %}
+    {% if erros.get('materiais') %}<p class="erro-campo">{{ erros['materiais'] }}</p>{% endif %}
+  </fieldset>
+  {% endif %}
+  {% if tipo == 'cooperativa' and not org %}<p class="ajuda">A cooperativa é criada com status "pendente". A Gestora faz o credenciamento alterando o status para "ativo".</p>{% endif %}
+  <button class="botao" type="submit">Salvar</button> <a href="{{ url_for('web.organizacoes', tipo=tipo) }}">Cancelar</a>
+</form>
+{% endblock %}

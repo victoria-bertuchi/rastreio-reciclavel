@@ -1,0 +1,31 @@
+Contraste (WCAG AA exige 4,5:1 para texto normal):
+  texto sobre fundo: 16.23:1 OK
+  botão (branco sobre verde): 7.87:1 OK
+  link: 8.04:1 OK
+  erro: 7.33:1 OK
+  mensagem de erro: 11.09:1 OK
+  aviso: 7.06:1 OK
+  texto de ajuda: 8.86:1 OK
+  estado publicado: 9.12:1 OK
+360px /painel: OK
+360px /lotes: OK
+360px /lotes/novo: OK
+360px /lotes/1: OK
+360px /vitrine: OK
+360px /reservas: OK
+360px /comprovantes: OK
+360px /notificacoes: OK
+360px /consulta: OK
+360px peso líquido em tempo real: '600,000 kg · rejeito de 40%: acima do limite de 30%, o lote não poderá ser submetido'
+1280px /painel: OK
+1280px /lotes: OK
+1280px /lotes/novo: OK
+1280px /lotes/1: OK
+1280px /vitrine: OK
+1280px /reservas: OK
+1280px /comprovantes: OK
+1280px /notificacoes: OK
+1280px /consulta: OK
+1280px peso líquido em tempo real: '600,000 kg · rejeito de 40%: acima do limite de 30%, o lote não poderá ser submetido'
+Capturas salvas (amostra em docs/capturas/)
+Nenhuma falha encontrada nas verificações automatizadas em navegador.

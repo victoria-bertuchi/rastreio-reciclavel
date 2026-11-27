@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, erros_gerais %}
+{% block titulo %}{{ 'Editar rascunho' if lote else 'Novo lote' }}{% endblock %}
+{% block conteudo %}
+<h1>{% if clone_de %}Clonar lote rejeitado nº {{ clone_de.id }}{% elif lote %}Editar rascunho do lote nº {{ lote.id }}{% else %}Registrar lote (rascunho){% endif %}</h1>
+{% if clone_de %}<p class="msg msg-aviso">Motivo da rejeição do lote original: <strong>{{ clone_de.motivo_rejeicao }}</strong>. O clone não herda NF-e nem MTR: informe os novos números.</p>{% endif %}
+{{ erros_gerais(erros) }}
+<form method="post" class="cartao" novalidate id="form-lote" data-par01="{{ par01 }}">
+  {{ csrf_campo() }}
+  {{ campo('data_venda', 'Data da venda', form, erros, tipo='date', obrigatorio=True, ajuda='Não pode ser futura.') }}
+  <div class="campo{% if erros.get('material_id') %} com-erro{% endif %}"><label for="f-material_id">Material *</label>
+    <select id="f-material_id" name="material_id" required {% if erros.get('material_id') %}aria-invalid="true" aria-describedby="e-material_id"{% endif %}><option value="">Selecione…</option>
+    {% for m in materiais %}<option value="{{ m.id }}" {% if form.get('material_id')|string == m.id|string %}selected{% endif %}>{{ m.nome }}{% if not m.ativo %} (inativo){% endif %}</option>{% endfor %}</select>
+    {% if erros.get('material_id') %}<p id="e-material_id" class="erro-campo">{{ erros['material_id'] }}</p>{% endif %}</div>
+  {{ campo('peso_bruto', 'Peso bruto (kg)', form, erros, obrigatorio=True, ajuda='Ex.: 1.250,500', attrs='inputmode="decimal" data-peso="bruto"') }}
+  {{ campo('rejeito', 'Rejeito (kg)', form, erros, obrigatorio=True, ajuda='Parte sem condição de reciclagem. Máximo de ' ~ (par01|string).replace('.', ',') ~ '% do peso bruto para submeter.', attrs='inputmode="decimal" data-peso="rejeito"') }}
+  <p class="calculo" id="peso-liquido" aria-live="polite">Peso líquido: <output>—</output></p>
+  <div class="campo{% if erros.get('destinatario_id') %} com-erro{% endif %}"><label for="f-destinatario_id">Destinatário *</label>
+    <select id="f-destinatario_id" name="destinatario_id" required {% if erros.get('destinatario_id') %}aria-invalid="true" aria-describedby="e-destinatario_id"{% endif %}><option value="">Selecione…</option>
+    {% for d in destinatarios %}<option value="{{ d.id }}" data-materiais="{{ d.materiais|join(',') }}" {% if form.get('destinatario_id')|string == d.id|string %}selected{% endif %}>{{ d.razao_social }} ({{ d.municipio }}/{{ d.uf }})</option>{% endfor %}</select>
+    <small class="ajuda">Só são aceitos destinatários cadastrados que aceitem o material informado.</small>
+    {% if erros.get('destinatario_id') %}<p id="e-destinatario_id" class="erro-campo">{{ erros['destinatario_id'] }}</p>{% endif %}</div>
+  {{ campo('nfe', 'Número da NF-e', form, erros, obrigatorio=True, ajuda='44 dígitos numéricos.', attrs='inputmode="numeric" maxlength="44" autocomplete="off"') }}
+  {{ campo('mtr', 'Número do MTR', form, erros, obrigatorio=True, ajuda='Até 30 caracteres.', attrs='maxlength="30" autocomplete="off"') }}
+  <fieldset class="campo{% if erros.get('origem') %} com-erro{% endif %}"><legend>Origem *</legend>
+    <div class="campo-check"><input type="radio" id="o-nac" name="origem" value="nacional" {% if form.get('origem') == 'nacional' %}checked{% endif %}><label for="o-nac">Nacional</label></div>
+    <div class="campo-check"><input type="radio" id="o-imp" name="origem" value="importada" {% if form.get('origem') == 'importada' %}checked{% endif %}><label for="o-imp">Importada (inelegível: será rejeitado automaticamente)</label></div>
+    {% if erros.get('origem') %}<p class="erro-campo">{{ erros['origem'] }}</p>{% endif %}
+  </fieldset>
+  {{ campo('observacoes', 'Observações', form, erros, tipo='textarea', attrs='rows="3" maxlength="2000"') }}
+  <button class="botao" type="submit">Salvar rascunho</button>
+  <a href="{{ url_for('web.lote_detalhe', lote_id=lote.id) if lote else url_for('web.lotes_lista') }}">Cancelar</a>
+</form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block titulo %}Reservas e pagamentos{% endblock %}
+{% block conteudo %}
+<h1>{{ 'Minhas reservas e pagamentos' if usuario.perfil == 'empresa' else 'Reservas e pagamentos' }}</h1>
+{% for r in reservas %}
+<section class="cartao reserva">
+  <h2>Reserva nº {{ r.id }} · lote nº {{ r.lote_id }} · {{ r.material_nome }}</h2>
+  <dl class="dados">
+    <dt>Situação</dt><dd><strong>{{ {'pendente': 'Aguardando aceite', 'aceita': 'Aceita (aguardando pagamento)', 'recusada': 'Recusada', 'expirada': 'Expirada', 'concluida': 'Concluída (paga)'}[r.estado] }}</strong></dd>
+    <dt>Empresa</dt><dd>{{ r.empresa_nome }}</dd><dt>Cooperativa</dt><dd>{{ r.cooperativa_nome }}</dd>
+    <dt>Massa líquida</dt><dd>{{ r.peso_homologado_g|kg }}</dd><dt>Valor total</dt><dd>{{ r.valor_total_centavos|brl }}</dd>
+    <dt>Criada em</dt><dd>{{ r.criada_em|datahora }}</dd>
+    {% if r.estado == 'pendente' %}<dt>Expira em</dt><dd>{{ r.expira_em|datahora }}</dd>{% endif %}
+    {% if r.pagamento_informado_em %}<dt>Pagamento informado</dt><dd>{{ r.pagamento_valor_centavos|brl }} em {{ r.pagamento_data|data }}{% if r.pagamento_valor_centavos != r.valor_total_centavos %} <strong class="alerta">diferente do total: não gera comprovante</strong>. Justificativa: {{ r.pagamento_justificativa }}{% endif %}</dd>{% endif %}
+    {% if r.comprovante_id %}<dt>Comprovante</dt><dd><a href="{{ url_for('web.comprovante_detalhe', cid=r.comprovante_id) }}">{{ r.comprovante_id }}</a></dd>{% endif %}
+  </dl>
+  {% if usuario.perfil == 'operador' %}
+    {% if r.estado == 'pendente' %}<form method="post" action="{{ url_for('web.reserva_aceitar', rid=r.id) }}" class="em-linha">{{ csrf_campo() }}<button class="botao" type="submit">Aceitar reserva</button></form>{% endif %}
+    {% if r.estado in ('pendente', 'aceita') %}<form method="post" action="{{ url_for('web.reserva_recusar', rid=r.id) }}" class="em-linha">{{ csrf_campo() }}<button class="botao perigo" type="submit">Recusar reserva</button></form>{% endif %}
+    {% if r.estado == 'aceita' and r.pagamento_informado_em %}<form method="post" action="{{ url_for('web.reserva_confirmar', rid=r.id) }}" class="em-linha">{{ csrf_campo() }}<button class="botao" type="submit">Confirmar recebimento do pagamento</button></form>{% endif %}
+  {% endif %}
+  {% if usuario.perfil == 'empresa' and r.estado == 'aceita' %}
+  <form method="post" action="{{ url_for('web.reserva_pagamento', rid=r.id) }}" class="subcartao" novalidate>{{ csrf_campo() }}
+    <h3>Informar pagamento (simulado)</h3>
+    <div class="campo"><label for="d-{{ r.id }}">Data do pagamento</label><input id="d-{{ r.id }}" type="date" name="data_pagamento" max="{{ hoje }}" value="{{ hoje }}" required></div>
+    <div class="campo"><label for="v-{{ r.id }}">Valor pago (R$)</label><input id="v-{{ r.id }}" name="valor" inputmode="decimal" value="{{ (r.valor_total_centavos|brl).replace('R$ ', '') }}" required></div>
+    <div class="campo"><label for="j-{{ r.id }}">Justificativa (obrigatória se o valor for diferente do total)</label><textarea id="j-{{ r.id }}" name="justificativa" rows="2"></textarea></div>
+    <button class="botao" type="submit">Informar pagamento</button></form>
+  {% endif %}
+</section>
+{% else %}<p>Nenhuma reserva.</p>{% endfor %}
+{% endblock %}

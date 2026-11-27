@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block titulo %}Organizações{% endblock %}
+{% block conteudo %}
+<h1>Organizações</h1>
+<p class="acoes">
+  <a class="botao" href="{{ url_for('web.organizacao_nova', tipo='cooperativa') }}">Nova cooperativa</a>
+  <a class="botao" href="{{ url_for('web.organizacao_nova', tipo='empresa') }}">Nova empresa</a>
+  <a class="botao" href="{{ url_for('web.organizacao_nova', tipo='destinatario') }}">Novo destinatário</a>
+</p>
+<nav aria-label="Filtrar por tipo" class="abas">
+  <a href="{{ url_for('web.organizacoes') }}" {% if not tipo %}aria-current="page"{% endif %}>Todas</a>
+  {% for t, r in tipos.items() %}<a href="{{ url_for('web.organizacoes', tipo=t) }}" {% if tipo == t %}aria-current="page"{% endif %}>{{ r }}</a>{% endfor %}
+</nav>
+<div class="tabela-rolagem"><table>
+<thead><tr><th scope="col">Tipo</th><th scope="col">Razão social</th><th scope="col">CNPJ</th><th scope="col">Município/UF</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+<tbody>
+{% for o in orgs %}
+<tr><td>{{ tipos[o.tipo] }}</td><td>{{ o.razao_social }}</td><td>{{ o.cnpj|cnpj }}</td><td>{{ o.municipio or '—' }}{% if o.uf %}/{{ o.uf }}{% endif %}</td>
+<td>{{ status.get(o.status, o.status) if o.tipo == 'cooperativa' else '—' }}</td>
+<td>
+  {% if o.tipo != 'gestora' or usuario.perfil == 'admin' %}<a href="{{ url_for('web.organizacao_editar', org_id=o.id) }}">Editar</a>{% endif %}
+  {% if o.tipo == 'cooperativa' and usuario.perfil == 'gestora' %}
+  <form method="post" action="{{ url_for('web.organizacao_status', org_id=o.id) }}" class="em-linha">{{ csrf_campo() }}
+    <label class="sr" for="st-{{ o.id }}">Status de {{ o.razao_social }}</label>
+    <select id="st-{{ o.id }}" name="status">{% for s, r in status.items() %}<option value="{{ s }}" {% if s == o.status %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    <button class="botao secundario" type="submit">Alterar status</button></form>
+  {% endif %}
+</td></tr>
+{% else %}<tr><td colspan="6">Nenhuma organização.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if usuario.perfil != 'gestora' %}<p class="ajuda">Somente a Gestora altera o status das cooperativas.</p>{% endif %}
+{% endblock %}

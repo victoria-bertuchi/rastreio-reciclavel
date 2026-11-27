@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import estado %}
+{% block titulo %}Fila de verificação{% endblock %}
+{% block conteudo %}
+<h1>Fila de verificação</h1>
+<p class="ajuda">Somente lotes Submetidos ou Em verificação, ordenados pela data de submissão.</p>
+<div class="tabela-rolagem"><table><thead><tr><th scope="col">Nº</th><th scope="col">Submetido em</th><th scope="col">Estado</th><th scope="col">Cooperativa</th><th scope="col">Material</th><th scope="col">Peso líquido</th><th scope="col">Origem</th><th scope="col">Ação</th></tr></thead><tbody>
+{% for l in fila %}<tr><td>{{ l.id }}</td><td>{{ l.submetido_em|datahora }}</td><td>{{ estado(l.estado) }}{% if l.estado == 'Em verificação' %} <small>em análise por {{ l.verificador_nome }}</small>{% endif %}</td><td>{{ l.cooperativa_nome }}</td><td>{{ l.material_nome }}</td><td>{{ l.peso_liquido_g|kg }}</td><td>{{ l.origem }}</td>
+<td>{% if usuario.perfil == 'verificador' and l.estado == 'Submetido' %}<form method="post" action="{{ url_for('web.verificacao_abrir', lote_id=l.id) }}">{{ csrf_campo() }}<button class="botao" type="submit">Abrir</button></form>{% else %}<a href="{{ url_for('web.lote_detalhe', lote_id=l.id) }}">Ver</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8">Fila vazia.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block titulo %}Consulta pública de comprovante{% endblock %}
+{% block conteudo %}
+<h1>Consulta pública de comprovante</h1>
+<form method="get" class="cartao filtros">
+  <div class="campo"><label for="f-id">ID do comprovante</label><input id="f-id" name="id" value="{{ cid }}" required placeholder="RR-2026-XXXXXXXXXX"></div>
+  <button class="botao" type="submit">Consultar</button></form>
+{% if cid %}
+<section class="cartao" role="status">
+{% if resultado %}
+  <p class="aviso-simulacao"><strong>{{ aviso_simulacao }}</strong></p>
+  <dl class="dados">
+    <dt>Comprovante</dt><dd>{{ resultado.id }}</dd>
+    <dt>Situação</dt><dd>{% if resultado.status == 'valido' %}<strong class="ok">VÁLIDO</strong>{% else %}<strong class="alerta">CANCELADO</strong>{% endif %}</dd>
+    <dt>Material</dt><dd>{{ resultado.material_nome }}</dd>
+    <dt>Massa líquida</dt><dd>{{ resultado.massa_liquida_g|kg }}</dd>
+    <dt>Período</dt><dd>{{ resultado.periodo }}</dd>
+    <dt>Hash</dt><dd class="quebra"><code>{{ resultado.hash }}</code></dd>
+  </dl>
+{% else %}<p class="msg msg-erro">Nenhum comprovante encontrado com o ID "{{ cid }}". Confira se digitou o ID completo.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

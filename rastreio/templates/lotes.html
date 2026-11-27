@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import paginacao, estado %}
+{% block titulo %}Lotes{% endblock %}
+{% block conteudo %}
+<h1>Lotes</h1>
+{% if usuario.perfil == 'operador' %}<p class="acoes"><a class="botao" href="{{ url_for('web.lote_novo') }}">Novo lote</a> <a class="botao secundario" href="{{ url_for('web.lotes_importar') }}">Importar CSV</a></p>{% endif %}
+<form method="get" class="filtros cartao" aria-label="Filtros de lotes">
+  <div class="campo"><label for="f-estado">Estado</label><select id="f-estado" name="estado"><option value="">Todos</option>{% for e in ESTADOS %}<option {% if filtros.estado == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-material">Material</label><select id="f-material" name="material_id"><option value="">Todos</option>{% for m in materiais %}<option value="{{ m.id }}" {% if filtros.material_id == m.id|string %}selected{% endif %}>{{ m.nome }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-dest">Destinatário</label><select id="f-dest" name="destinatario_id"><option value="">Todos</option>{% for d in destinatarios %}<option value="{{ d.id }}" {% if filtros.destinatario_id == d.id|string %}selected{% endif %}>{{ d.razao_social }}</option>{% endfor %}</select></div>
+  {% if usuario.perfil != 'operador' %}<div class="campo"><label for="f-coop">Cooperativa</label><select id="f-coop" name="cooperativa_id"><option value="">Todas</option>{% for c in cooperativas %}<option value="{{ c.id }}" {% if filtros.cooperativa_id == c.id|string %}selected{% endif %}>{{ c.razao_social }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="campo"><label for="f-de">Venda de</label><input id="f-de" type="date" name="de" value="{{ filtros.de or '' }}"></div>
+  <div class="campo"><label for="f-ate">até</label><input id="f-ate" type="date" name="ate" value="{{ filtros.ate or '' }}"></div>
+  <div class="campo"><label for="f-busca">Buscar (nº, NF-e, MTR, observações)</label><input id="f-busca" name="busca" value="{{ filtros.busca or '' }}"></div>
+  <button class="botao secundario" type="submit">Filtrar</button>
+</form>
+<div class="tabela-rolagem"><table>
+<thead><tr><th scope="col">Nº</th><th scope="col">Estado</th><th scope="col">Venda</th><th scope="col">Material</th>{% if usuario.perfil != 'operador' %}<th scope="col">Cooperativa</th>{% endif %}<th scope="col">Destinatário</th><th scope="col">Peso líquido</th><th scope="col">Homologado</th></tr></thead>
+<tbody>
+{% for l in lotes %}<tr><td><a href="{{ url_for('web.lote_detalhe', lote_id=l.id) }}">{{ l.id }}</a></td><td>{{ estado(l.estado) }}</td><td>{{ l.data_venda|data }}</td><td>{{ l.material_nome }}</td>{% if usuario.perfil != 'operador' %}<td>{{ l.cooperativa_nome }}</td>{% endif %}<td>{{ l.destinatario_nome }}</td><td>{{ l.peso_liquido_g|kg }}</td><td>{{ l.peso_homologado_g|kg }}</td></tr>
+{% else %}<tr><td colspan="8">Nenhum lote encontrado.</td></tr>{% endfor %}
+</tbody></table></div>
+{% set args = {} %}{% for k, v in filtros.items() %}{% if v %}{% set _ = args.update({k: v}) %}{% endif %}{% endfor %}
+{{ paginacao(pagina, total, por_pagina, 'web.lotes_lista', args) }}
+{% endblock %}

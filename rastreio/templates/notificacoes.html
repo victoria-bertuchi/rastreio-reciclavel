@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block titulo %}Notificações{% endblock %}
+{% block conteudo %}
+<h1>Notificações</h1>
+<ul class="notificacoes">
+{% for n in notificacoes %}<li class="{{ 'lida' if n.lida else 'nao-lida' }}"><span class="sr">{{ 'Lida' if n.lida else 'Não lida' }}:</span>
+  <strong>{{ n.criada_em|datahora }}</strong> · {{ n.mensagem }}
+  <form method="post" action="{{ url_for('web.notificacao_lida', nid=n.id) }}" class="em-linha">{{ csrf_campo() }}<input type="hidden" name="lida" value="{{ 0 if n.lida else 1 }}"><button class="botao secundario" type="submit">Marcar como {{ 'não lida' if n.lida else 'lida' }}</button></form></li>
+{% else %}<li>Nenhuma notificação.</li>{% endfor %}
+</ul>
+{% endblock %}

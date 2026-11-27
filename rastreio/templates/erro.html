@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block titulo %}Erro {{ codigo }}{% endblock %}
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>{% if codigo == 403 %}Acesso negado{% elif codigo == 404 %}Não encontrado{% else %}Não foi possível concluir{% endif %} <small>(erro {{ codigo }})</small></h1>
+  <p role="alert">{{ mensagem }}</p>
+  <p><a href="{{ url_for('web.inicio') }}">Voltar ao início</a></p>
+</section>
+{% endblock %}

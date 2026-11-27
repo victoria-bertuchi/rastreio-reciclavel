@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block titulo %}Parâmetros{% endblock %}
+{% block conteudo %}
+<h1>Parâmetros do sistema</h1>
+<p class="ajuda">Os valores padrão foram assumidos pela equipe de requisitos e não derivam de norma. Toda alteração exige confirmação, tem faixa validada e gera evento de auditoria.</p>
+{% for p in parametros %}
+<form method="post" class="cartao parametro" novalidate>{{ csrf_campo() }}
+  <input type="hidden" name="chave" value="{{ p.chave }}">
+  <h2>{{ p.chave }} · {{ p.descricao }}</h2>
+  <p class="ajuda">Padrão: {{ p.padrao }} {{ p.unidade }}. {% if p.tipo != 'fatores' %}Faixa permitida: {{ p.minimo }} a {{ p.maximo }}.{% else %}Formato JSON: {"Material": "fator"}. Cada fator entre {{ p.minimo }} e {{ p.maximo }}.{% endif %}{% if p.atualizado_em %} Última alteração: {{ p.atualizado_em|datahora }}.{% endif %}</p>
+  <div class="campo{% if erros.get(p.chave) %} com-erro{% endif %}">
+    <label for="v-{{ p.chave }}">Valor ({{ p.unidade }})</label>
+    {% if p.tipo == 'fatores' %}<textarea id="v-{{ p.chave }}" name="valor" rows="4">{{ form.get('valor') if form.get('chave') == p.chave else p.valor }}</textarea>
+    {% else %}<input id="v-{{ p.chave }}" name="valor" value="{{ form.get('valor') if form.get('chave') == p.chave else p.valor }}" inputmode="decimal">{% endif %}
+    {% if erros.get(p.chave) %}<p class="erro-campo" role="alert">{{ erros[p.chave] }}</p>{% endif %}
+  </div>
+  <div class="campo-check"><input type="checkbox" id="c-{{ p.chave }}" name="confirmar" value="sim"><label for="c-{{ p.chave }}">Confirmo a alteração de {{ p.chave }}</label></div>
+  <button class="botao" type="submit">Alterar {{ p.chave }}</button>
+</form>
+{% endfor %}
+{% endblock %}

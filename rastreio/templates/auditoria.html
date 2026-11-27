@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import paginacao %}
+{% block titulo %}Trilha de auditoria{% endblock %}
+{% block conteudo %}
+<h1>Trilha de auditoria</h1>
+<p class="ajuda">Somente inclusão: eventos não podem ser editados nem excluídos. Cada evento guarda o hash SHA-256 do anterior.</p>
+<form method="post" action="{{ url_for('web.auditoria_verificar') }}" class="cartao">{{ csrf_campo() }}
+  <button class="botao" type="submit">Verificar integridade da cadeia</button>
+  {% if verificacao %}<p class="msg {{ 'msg-sucesso' if verificacao.ok else 'msg-erro' }}" role="status">
+    {% if verificacao.ok %}Cadeia íntegra: {{ verificacao.total }} evento(s) conferido(s).{% else %}Cadeia inconsistente. Primeiro evento inconsistente: nº {{ verificacao.primeiro_inconsistente }}. {{ verificacao.motivo }}{% endif %}</p>{% endif %}
+</form>
+<form method="get" class="filtros cartao">
+  <div class="campo"><label for="f-ent">Entidade</label><input id="f-ent" name="entidade" value="{{ filtros.entidade or '' }}"></div>
+  <div class="campo"><label for="f-eid">ID da entidade</label><input id="f-eid" name="entidade_id" value="{{ filtros.entidade_id or '' }}"></div>
+  <div class="campo"><label for="f-acao">Ação contém</label><input id="f-acao" name="acao" value="{{ filtros.acao or '' }}"></div>
+  <button class="botao secundario" type="submit">Filtrar</button></form>
+<div class="tabela-rolagem"><table><thead><tr><th scope="col">Nº</th><th scope="col">Data e hora</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Entidade</th><th scope="col">Antes</th><th scope="col">Depois</th><th scope="col">Hash</th></tr></thead><tbody>
+{% for e in eventos %}<tr><td>{{ e.id }}</td><td>{{ e.data_hora|datahora }}</td><td>{{ e.usuario_nome or 'Sistema' }}</td><td>{{ e.acao }}</td><td>{{ e.entidade }} {{ e.entidade_id or '' }}</td><td class="quebra"><code>{{ e.antes or '' }}</code></td><td class="quebra"><code>{{ e.depois or '' }}</code></td><td class="quebra"><code title="anterior: {{ e.hash_anterior }}">{{ e.hash[:16] }}…</code></td></tr>{% endfor %}
+</tbody></table></div>
+{% set args = {} %}{% for k, v in filtros.items() %}{% if v %}{% set _ = args.update({k: v}) %}{% endif %}{% endfor %}
+{{ paginacao(pagina, total, por_pagina, 'web.auditoria_tela', args) }}
+{% endblock %}

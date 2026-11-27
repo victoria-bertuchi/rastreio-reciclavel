@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1>Painel · {{ usuario.perfil|perfil }}</h1>
+{% if usuario.perfil == 'empresa' %}
+  <section class="cartao">
+    <h2>Metas × massa certificada</h2>
+    <p class="ajuda">Somente comprovantes válidos entram na soma; comprovantes cancelados saem dela. O período é o ano civil da data da venda do lote. O excedente é registrado, mas não é transferível nem aproveitável em outro ano.</p>
+    <form method="get" class="filtros"><div class="campo"><label for="f-ano">Ano</label><input id="f-ano" name="ano" type="number" min="2000" max="2100" value="{{ ano or '' }}"></div><button class="botao secundario" type="submit">Filtrar</button></form>
+    <div class="tabela-rolagem"><table>
+      <caption class="sr">Metas por material e ano</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Material</th><th scope="col">Meta</th><th scope="col">Certificado</th><th scope="col">%</th><th scope="col">Saldo</th><th scope="col">Excedente</th><th scope="col">Situação</th></tr></thead>
+      <tbody>
+      {% for m in metas %}<tr><td>{{ m.ano }}</td><td>{{ m.material_nome }}</td><td>{{ m.massa_alvo_g|kg if m.tem_meta else 'sem meta' }}</td><td>{{ m.massa_certificada_g|kg }}</td>
+        <td>{{ (m.percentual|string).replace('.', ',') ~ '%' if m.tem_meta else '—' }}</td><td>{{ m.saldo_g|kg if m.tem_meta else '—' }}</td><td>{{ m.excedente_g|kg if m.tem_meta else '—' }}</td>
+        <td>{% if not m.tem_meta %}—{% elif m.cumprida %}<strong class="ok">Cumprida</strong>{% else %}Em andamento{% endif %}</td></tr>
+      {% else %}<tr><td colspan="8">Nenhuma meta cadastrada. <a href="{{ url_for('web.metas') }}">Cadastrar meta</a>.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </section>
+{% elif usuario.perfil == 'operador' %}
+  {% if usuario.organizacao_status != 'ativo' %}<p class="msg msg-aviso">Sua cooperativa está com status "{{ usuario.organizacao_status }}". Somente cooperativas ativas podem criar e submeter lotes.</p>{% endif %}
+  <section class="cartao">
+    <h2>Massa por estado</h2>
+    <div class="tabela-rolagem"><table><thead><tr><th scope="col">Estado</th><th scope="col">Lotes</th><th scope="col">Massa líquida</th></tr></thead><tbody>
+    {% for e, v in painel.por_estado.items() %}<tr><td>{{ e }}</td><td>{{ v.quantidade }}</td><td>{{ v.massa_g|kg }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="ajuda">Massa líquida homologada quando houver; antes da homologação, a massa líquida declarada.</p>
+  </section>
+  <section class="cartao">
+    <h2>Valores</h2>
+    <p>A receber (reservas ativas): <strong>{{ painel.a_receber.total|brl }}</strong> em {{ painel.a_receber.n }} reserva(s).</p>
+    <div class="tabela-rolagem"><table><caption>Recebidos por mês (pagamentos confirmados)</caption><thead><tr><th scope="col">Mês</th><th scope="col">Pagamentos</th><th scope="col">Total</th></tr></thead><tbody>
+    {% for r in painel.recebidos %}<tr><td>{{ r.mes }}</td><td>{{ r.quantidade }}</td><td>{{ r.total_centavos|brl }}</td></tr>{% else %}<tr><td colspan="3">Nenhum pagamento confirmado.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+{% elif usuario.perfil in ('gestora', 'admin') %}
+  <section class="cartao">
+    <h2>Painel agregado</h2>
+    <form method="get" class="filtros">
+      <div class="campo"><label for="f-de">Venda de</label><input id="f-de" name="de" type="date" value="{{ de }}"></div>
+      <div class="campo"><label for="f-ate">até</label><input id="f-ate" name="ate" type="date" value="{{ ate }}"></div>
+      <button class="botao secundario" type="submit">Filtrar período</button>
+    </form>
+    <p>Tempo médio de verificação (submissão até decisão): <strong>{% if painel.tempo_medio_verificacao_horas is not none %}{{ (painel.tempo_medio_verificacao_horas|string).replace('.', ',') }} h{% else %}—{% endif %}</strong> em {{ painel.lotes_verificados }} lote(s).</p>
+    <p>Lotes por estado: {% for e in ESTADOS %}{{ e }}: {{ painel.por_estado.get(e, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% for dim, titulo in [('municipio', 'Município'), ('material', 'Material'), ('cooperativa', 'Cooperativa'), ('empresa', 'Empresa')] %}
+    <div class="tabela-rolagem"><table><caption>Massa certificada por {{ titulo|lower }} (comprovantes válidos)</caption>
+      <thead><tr><th scope="col">{{ titulo }}</th><th scope="col">Comprovantes</th><th scope="col">Massa</th><th scope="col">Valor</th></tr></thead><tbody>
+      {% for l in painel.totais[dim] %}<tr><td>{{ l.chave }}</td><td>{{ l.quantidade }}</td><td>{{ l.massa_g|kg }}</td><td>{{ l.valor_centavos|brl }}</td></tr>{% else %}<tr><td colspan="4">Sem dados no período.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endfor %}
+  </section>
+{% elif usuario.perfil == 'verificador' %}
+  <section class="cartao"><h2>Fila de verificação</h2>
+  <p>{{ fila|length }} lote(s) aguardando. <a href="{{ url_for('web.verificacao_fila') }}">Abrir a fila</a>.</p></section>
+{% endif %}
+{% if emissoes is defined %}
+<section class="cartao">
+  <h2>Estimativa de emissões evitadas</h2>
+  <p class="msg msg-aviso"><strong>Estimativa ilustrativa.</strong> Fonte do fator: valores ilustrativos definidos pela equipe de desenvolvimento no parâmetro PAR-09, sem base técnica. Não use estes números para nenhuma finalidade real.</p>
+  <div class="tabela-rolagem"><table><thead><tr><th scope="col">Material</th><th scope="col">Massa certificada</th><th scope="col">Fator (kg CO2e/kg)</th><th scope="col">Estimativa (kg CO2e)</th></tr></thead><tbody>
+  {% for e in emissoes %}<tr><td>{{ e.material }}</td><td>{{ e.massa_g|kg }}</td><td>{{ (e.fator|string).replace('.', ',') if e.fator is not none else 'sem fator' }}</td><td>{{ (e.kg_co2e|string).replace('.', ',') if e.kg_co2e is not none else '—' }}</td></tr>{% else %}<tr><td colspan="4">Nenhum comprovante válido.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

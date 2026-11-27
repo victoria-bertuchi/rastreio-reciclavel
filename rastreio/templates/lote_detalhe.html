@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import estado %}
+{% block titulo %}Lote nº {{ lote.id }}{% endblock %}
+{% block conteudo %}
+<h1>Lote nº {{ lote.id }} {{ estado(lote.estado) }}</h1>
+{% if lote.estado == 'Em verificação' and lote.verificador_id and (usuario.perfil != 'verificador' or lote.verificador_id != usuario.id) %}
+<p class="msg msg-aviso">Em análise por {{ lote.verificador_nome }}.</p>{% endif %}
+{% if origem %}<p class="msg msg-aviso">Clonado do lote rejeitado <a href="{{ url_for('web.lote_detalhe', lote_id=origem.id) }}">nº {{ origem.id }}</a>. Motivo da rejeição anterior: <strong>{{ origem.motivo_rejeicao }}</strong></p>{% endif %}
+{% if lote.estado == 'Rejeitado' %}<p class="msg msg-erro">Rejeitado. Motivo: <strong>{{ lote.motivo_rejeicao }}</strong></p>{% endif %}
+
+<section class="cartao">
+<h2>Dados do lote</h2>
+<dl class="dados">
+  <dt>Cooperativa</dt><dd>{{ lote.cooperativa_nome }} ({{ lote.cooperativa_municipio }}/{{ lote.cooperativa_uf }})</dd>
+  <dt>Data da venda</dt><dd>{{ lote.data_venda|data }} (período de apuração {{ lote.data_venda[:4] }})</dd>
+  <dt>Material</dt><dd>{{ lote.material_nome }}</dd>
+  <dt>Destinatário</dt><dd>{{ lote.destinatario_nome }}</dd>
+  <dt>Peso bruto</dt><dd>{{ lote.peso_bruto_g|kg }}</dd>
+  <dt>Rejeito</dt><dd>{{ lote.rejeito_g|kg }}{% if rejeito_excede %} <strong class="alerta">acima de {{ (par01|string).replace('.', ',') }}% do peso bruto: não pode ser submetido</strong>{% endif %}</dd>
+  <dt>Peso líquido declarado</dt><dd>{{ lote.peso_liquido_g|kg }}</dd>
+  <dt>Peso confirmado</dt><dd>{{ lote.peso_confirmado_g|kg }}</dd>
+  <dt>Peso líquido homologado</dt><dd>{{ lote.peso_homologado_g|kg }}</dd>
+  {% if lote.justificativa_divergencia %}<dt>Justificativa da divergência</dt><dd>{{ lote.justificativa_divergencia }}</dd>{% endif %}
+  <dt>NF-e</dt><dd class="quebra">{{ lote.nfe }}</dd>
+  <dt>MTR</dt><dd>{{ lote.mtr }}</dd>
+  <dt>Origem</dt><dd>{{ lote.origem|capitalize }}</dd>
+  <dt>Preço por kg</dt><dd>{{ lote.preco_kg_centavos|brl }}</dd>
+  <dt>Verificador</dt><dd>{{ lote.verificador_nome or '—' }}</dd>
+  <dt>Submetido em</dt><dd>{{ lote.submetido_em|datahora }}</dd>
+  <dt>Observações</dt><dd>{{ lote.observacoes or '—' }}</dd>
+</dl>
+</section>
+
+{% if usuario.perfil == 'operador' %}
+<section class="cartao">
+<h2>Ações</h2>
+{% if lote.estado == 'Rascunho' %}
+  {% for c in conflitos %}<p class="msg msg-erro">{{ c.mensagem }} A submissão será impedida.</p>{% endfor %}
+  <p class="acoes"><a class="botao secundario" href="{{ url_for('web.lote_editar', lote_id=lote.id) }}">Editar rascunho</a></p>
+  <form method="post" action="{{ url_for('web.lote_submeter', lote_id=lote.id) }}">{{ csrf_campo() }}
+    {% if lote.origem == 'importada' %}<p class="msg msg-aviso">Origem importada: o lote é inelegível e será rejeitado automaticamente (RN-03).</p>{% endif %}
+    <button class="botao" type="submit">Submeter para verificação</button>
+    <small class="ajuda">Depois de submetido, o lote não pode mais ser editado.</small></form>
+{% elif lote.estado == 'Homologado' %}
+  <form method="post" action="{{ url_for('web.lote_publicar', lote_id=lote.id) }}" class="em-linha">{{ csrf_campo() }}
+    <div class="campo"><label for="f-preco">Preço por kg (R$)</label><input id="f-preco" name="preco" inputmode="decimal" required value="{{ (lote.preco_kg_centavos|brl).replace('R$ ', '') if lote.preco_kg_centavos else '' }}"></div>
+    <button class="botao" type="submit">Publicar na vitrine</button></form>
+{% elif lote.estado == 'Publicado' %}
+  <form method="post" action="{{ url_for('web.lote_despublicar', lote_id=lote.id) }}">{{ csrf_campo() }}<button class="botao secundario" type="submit">Despublicar (voltar a Homologado)</button></form>
+{% elif lote.estado == 'Rejeitado' %}
+  <p><a class="botao" href="{{ url_for('web.lote_clonar', lote_id=lote.id) }}">Clonar em novo rascunho</a></p>
+{% elif lote.estado == 'Reservado' %}
+  <p>Reservado. Gerencie em <a href="{{ url_for('web.reservas') }}">Reservas e pagamentos</a>.</p>
+{% else %}<p>Nenhuma ação disponível neste estado.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if usuario.perfil == 'verificador' %}
+<section class="cartao">
+<h2>Verificação</h2>
+{% if lote.estado == 'Submetido' %}
+  <form method="post" action="{{ url_for('web.verificacao_abrir', lote_id=lote.id) }}">{{ csrf_campo() }}<button class="botao" type="submit">Abrir para verificação</button></form>
+{% elif pode_decidir %}
+  <p class="ajuda">Se o peso confirmado divergir mais de {{ (par02|string).replace('.', ',') }}% do peso líquido declarado ({{ lote.peso_liquido_g|kg }}), o lote só pode ser rejeitado ou homologado com o menor dos dois pesos e justificativa.</p>
+  <form method="post" action="{{ url_for('web.verificacao_homologar', lote_id=lote.id) }}" class="subcartao">{{ csrf_campo() }}
+    <h3>Homologar</h3>
+    <div class="campo"><label for="f-pc">Peso líquido confirmado (kg)</label><input id="f-pc" name="peso_confirmado" inputmode="decimal" required></div>
+    <div class="campo"><label for="f-just">Justificativa (obrigatória se a divergência passar da tolerância)</label><textarea id="f-just" name="justificativa" rows="2"></textarea></div>
+    <button class="botao" type="submit">Homologar</button></form>
+  <form method="post" action="{{ url_for('web.verificacao_rejeitar', lote_id=lote.id) }}" class="subcartao">{{ csrf_campo() }}
+    <h3>Rejeitar</h3>
+    <div class="campo"><label for="f-pcr">Peso confirmado (kg, opcional)</label><input id="f-pcr" name="peso_confirmado" inputmode="decimal"></div>
+    <div class="campo"><label for="f-motivo">Motivo (mínimo de 10 caracteres)</label><textarea id="f-motivo" name="motivo" rows="2" minlength="10" required></textarea></div>
+    <button class="botao perigo" type="submit">Rejeitar</button></form>
+{% else %}<p>Nenhuma ação de verificação disponível.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="cartao">
+<h2>Anexos (NF-e e MTR)</h2>
+<ul>{% for a in anexos %}<li><a href="{{ url_for('web.anexo_baixar', anexo_id=a.id) }}">{{ a.tipo|upper }}: {{ a.nome_arquivo }}</a> ({{ (a.tamanho / 1024)|round(1) }} KB)</li>{% else %}<li>Nenhum anexo.</li>{% endfor %}</ul>
+{% if usuario.perfil == 'operador' and lote.estado in ('Rascunho', 'Submetido', 'Em verificação') %}
+<form method="post" action="{{ url_for('web.lote_anexar', lote_id=lote.id) }}" enctype="multipart/form-data" class="em-linha">{{ csrf_campo() }}
+  <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="nfe">NF-e</option><option value="mtr">MTR</option></select></div>
+  <div class="campo"><label for="f-arq">Arquivo (PDF, PNG ou JPG)</label><input id="f-arq" type="file" name="arquivo" accept=".pdf,.png,.jpg,.jpeg" required></div>
+  <button class="botao secundario" type="submit">Anexar</button></form>
+{% endif %}
+</section>
+
+{% if reservas %}<section class="cartao"><h2>Reservas</h2><div class="tabela-rolagem"><table><thead><tr><th scope="col">Nº</th><th scope="col">Empresa</th><th scope="col">Situação</th><th scope="col">Criada</th><th scope="col">Expira</th><th scope="col">Valor</th></tr></thead><tbody>
+{% for r in reservas %}<tr><td>{{ r.id }}</td><td>{{ r.empresa_nome }}</td><td>{{ r.estado }}</td><td>{{ r.criada_em|datahora }}</td><td>{{ r.expira_em|datahora }}</td><td>{{ r.valor_total_centavos|brl }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+
+{% if comprovantes %}<section class="cartao"><h2>Comprovantes</h2><ul>{% for c in comprovantes %}<li><a href="{{ url_for('web.comprovante_detalhe', cid=c.id) }}">{{ c.id }}</a> · {{ 'válido' if c.status == 'valido' else 'cancelado' }}</li>{% endfor %}</ul></section>{% endif %}
+
+<section class="cartao"><h2>Histórico (trilha de auditoria)</h2><div class="tabela-rolagem historico"><table><thead><tr><th scope="col">Data e hora</th><th scope="col">Ação</th><th scope="col">Por</th><th scope="col" class="col-depois">Depois</th></tr></thead><tbody>
+{% for h in historico %}<tr><td>{{ h.data_hora|datahora }}</td><td>{{ h.acao }}</td><td>{{ h.usuario_nome or 'Sistema' }}</td><td class="quebra col-depois"><code>{{ h.depois or '' }}</code></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

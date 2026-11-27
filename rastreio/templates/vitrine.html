@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import paginacao %}
+{% block titulo %}Vitrine{% endblock %}
+{% block conteudo %}
+<h1>Vitrine de lotes homologados</h1>
+<form method="get" class="filtros cartao" aria-label="Filtros da vitrine">
+  <div class="campo"><label for="f-material">Material</label><select id="f-material" name="material_id"><option value="">Todos</option>{% for m in materiais %}<option value="{{ m.id }}" {% if filtros.material_id == m.id|string %}selected{% endif %}>{{ m.nome }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-mun">Município</label><select id="f-mun" name="municipio"><option value="">Todos</option>{% for m in municipios %}<option {% if filtros.municipio == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-coop">Cooperativa</label><select id="f-coop" name="cooperativa_id"><option value="">Todas</option>{% for c in cooperativas %}<option value="{{ c.id }}" {% if filtros.cooperativa_id == c.id|string %}selected{% endif %}>{{ c.razao_social }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-pmin">Preço/kg mínimo (R$)</label><input id="f-pmin" name="preco_min" inputmode="decimal" value="{{ filtros.preco_min or '' }}"></div>
+  <div class="campo"><label for="f-pmax">Preço/kg máximo (R$)</label><input id="f-pmax" name="preco_max" inputmode="decimal" value="{{ filtros.preco_max or '' }}"></div>
+  <div class="campo"><label for="f-ordem">Ordenar por</label><select id="f-ordem" name="ordem">{% for v, r in [('recentes', 'Mais recentes'), ('preco', 'Menor preço/kg'), ('preco_desc', 'Maior preço/kg'), ('massa_desc', 'Maior massa'), ('massa', 'Menor massa')] %}<option value="{{ v }}" {% if filtros.ordem == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <button class="botao secundario" type="submit">Aplicar</button>
+</form>
+<div class="tabela-rolagem"><table><thead><tr><th scope="col">Lote</th><th scope="col">Material</th><th scope="col">Cooperativa</th><th scope="col">Município</th><th scope="col">Massa líquida</th><th scope="col">Preço/kg</th><th scope="col">Total</th><th scope="col"></th></tr></thead><tbody>
+{% for l in lotes %}<tr><td>{{ l.id }}</td><td>{{ l.material_nome }}</td><td>{{ l.cooperativa_nome }}</td><td>{{ l.cooperativa_municipio }}/{{ l.cooperativa_uf }}</td><td>{{ l.peso_homologado_g|kg }}</td><td>{{ l.preco_kg_centavos|brl }}</td><td>{{ l.valor_total_centavos|brl }}</td><td><a href="{{ url_for('web.vitrine_detalhe', lote_id=l.id) }}">Detalhes</a></td></tr>
+{% else %}<tr><td colspan="8">Nenhum lote publicado com esses filtros.</td></tr>{% endfor %}
+</tbody></table></div>
+{% set args = {} %}{% for k, v in filtros.items() %}{% if v %}{% set _ = args.update({k: v}) %}{% endif %}{% endfor %}
+{{ paginacao(pagina, total, por_pagina, 'web.vitrine', args) }}
+{% endblock %}

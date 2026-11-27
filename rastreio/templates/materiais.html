@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, erros_gerais %}
+{% block titulo %}Materiais{% endblock %}
+{% block conteudo %}
+<h1>Catálogo de materiais</h1>
+<p class="ajuda">Material inativo não aparece em novos lotes e mantém o histórico.</p>
+<div class="tabela-rolagem"><table><thead><tr><th scope="col">Nome</th><th scope="col">Grupo</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead><tbody>
+{% for m in materiais %}<tr><td>{{ m.nome }}</td><td>{{ m.grupo }}</td><td>{{ 'Ativo' if m.ativo else 'Inativo' }}</td>
+<td><a href="{{ url_for('web.materiais', editar=m.id) }}">Editar</a>
+<form method="post" action="{{ url_for('web.material_ativo', mid=m.id) }}" class="em-linha">{{ csrf_campo() }}<input type="hidden" name="ativo" value="{{ 0 if m.ativo else 1 }}"><button class="botao secundario" type="submit">{{ 'Desativar' if m.ativo else 'Reativar' }}</button></form></td></tr>{% endfor %}
+</tbody></table></div>
+{% set alvo = (materiais|selectattr('id', 'equalto', editar)|first) if editar else None %}
+<h2>{{ 'Editar material' if alvo else 'Novo material' }}</h2>
+{{ erros_gerais(erros) }}
+<form method="post" class="cartao" novalidate>{{ csrf_campo() }}
+  {% if alvo %}<input type="hidden" name="id" value="{{ alvo.id }}">{% endif %}
+  {{ campo('nome', 'Nome', form or (alvo and {'nome': alvo.nome}) or {}, erros, obrigatorio=True) }}
+  {{ campo('grupo', 'Grupo', form or (alvo and {'grupo': alvo.grupo}) or {}, erros, obrigatorio=True) }}
+  <button class="botao" type="submit">Salvar</button>
+</form>
+{% endblock %}

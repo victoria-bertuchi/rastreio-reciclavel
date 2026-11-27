@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block titulo %}Comprovante {{ cp.id }}{% endblock %}
+{% block conteudo %}
+<h1>Comprovante {{ cp.id }}</h1>
+<section class="cartao">{% include '_comprovante_dados.html' %}
+<p><a class="botao secundario" href="{{ url_for('web.comprovante_imprimir', cid=cp.id) }}">Versão para impressão / PDF</a>
+<a href="{{ url_for('web.consulta_publica', id=cp.id) }}">Link de consulta pública</a></p></section>
+{% if usuario.perfil == 'gestora' and cp.status == 'valido' %}
+<form method="post" action="{{ url_for('web.comprovante_cancelar', cid=cp.id) }}" class="cartao">{{ csrf_campo() }}
+  <h2>Cancelar comprovante</h2>
+  <p class="ajuda">O lote volta a Homologado e pode ser publicado de novo. O comprovante cancelado sai da soma da meta.</p>
+  <div class="campo"><label for="f-motivo">Motivo do cancelamento *</label><textarea id="f-motivo" name="motivo" rows="2" required></textarea></div>
+  <button class="botao perigo" type="submit">Cancelar comprovante</button></form>
+{% endif %}
+{% endblock %}

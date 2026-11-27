@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, erros_gerais %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<h1>Usuários</h1>
+<div class="tabela-rolagem"><table>
+<thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Perfil</th><th scope="col">Organização</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+<tbody>
+{% for u in usuarios %}
+<tr><td>{{ u.nome }}</td><td>{{ u.email }}</td><td>{{ u.perfil|perfil }}</td><td>{{ u.organizacao_nome or '—' }}</td>
+<td>{% if u.anonimizado %}Anonimizado{% elif u.ativo %}Ativo{% else %}Desativado{% endif %}</td>
+<td class="acoes-tabela">{% if not u.anonimizado %}
+  <form method="post" action="{{ url_for('web.usuario_ativo', uid=u.id) }}" class="em-linha">{{ csrf_campo() }}<input type="hidden" name="ativo" value="{{ 0 if u.ativo else 1 }}"><button class="botao secundario" type="submit">{{ 'Desativar' if u.ativo else 'Reativar' }}</button></form>
+  <form method="post" action="{{ url_for('web.usuario_senha', uid=u.id) }}" class="em-linha">{{ csrf_campo() }}<button class="botao secundario" type="submit">Redefinir senha</button></form>
+  <form method="post" action="{{ url_for('web.usuario_anonimizar', uid=u.id) }}" class="em-linha">{{ csrf_campo() }}
+    <input type="checkbox" id="an-{{ u.id }}" name="confirmar" value="sim"><label for="an-{{ u.id }}">confirmo</label>
+    <button class="botao perigo" type="submit">Anonimizar</button></form>
+{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<h2>Novo usuário</h2>
+{{ erros_gerais(erros) }}
+<form method="post" class="cartao" novalidate>{{ csrf_campo() }}
+  {{ campo('nome', 'Nome', form, erros, obrigatorio=True) }}
+  {{ campo('email', 'E-mail', form, erros, tipo='email', obrigatorio=True) }}
+  <div class="campo{% if erros.get('perfil') %} com-erro{% endif %}"><label for="f-perfil">Perfil *</label>
+    <select id="f-perfil" name="perfil">{% for p, r in [('operador', 'Operador (Cooperativa)'), ('empresa', 'Empresa'), ('verificador', 'Verificador'), ('gestora', 'Gestora'), ('admin', 'Admin')] %}<option value="{{ p }}" {% if form.get('perfil') == p %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    {% if erros.get('perfil') %}<p class="erro-campo">{{ erros['perfil'] }}</p>{% endif %}</div>
+  <div class="campo{% if erros.get('organizacao_id') %} com-erro{% endif %}"><label for="f-org">Organização (não se aplica a Admin e Verificador)</label>
+    <select id="f-org" name="organizacao_id"><option value="">Sem organização</option>{% for o in orgs %}<option value="{{ o.id }}" {% if form.get('organizacao_id')|string == o.id|string %}selected{% endif %}>{{ tipos[o.tipo] }} · {{ o.razao_social }}</option>{% endfor %}</select>
+    {% if erros.get('organizacao_id') %}<p class="erro-campo">{{ erros['organizacao_id'] }}</p>{% endif %}</div>
+  {{ campo('senha', 'Senha inicial', {}, erros, tipo='password', obrigatorio=True, ajuda='Mínimo de 8 caracteres.', attrs='autocomplete="new-password"') }}
+  <button class="botao" type="submit">Criar usuário</button>
+</form>
+{% endblock %}

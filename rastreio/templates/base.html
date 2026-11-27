@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Rastreio Reciclável{% endblock %} · Rastreio Reciclável</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-linha">
+    <a class="marca" href="{{ url_for('web.inicio') }}">Rastreio Reciclável</a>
+    {% if usuario %}
+    <span class="quem">{{ usuario.nome }} · {{ usuario.perfil|perfil }}{% if usuario.organizacao_nome %} · {{ usuario.organizacao_nome }}{% endif %}</span>
+    <form method="post" action="{{ url_for('web.sair') }}" class="sair">{{ csrf_campo() }}<button type="submit" class="botao secundario">Sair</button></form>
+    {% endif %}
+  </div>
+  {% if usuario and usuario.aceite_termo_em %}
+  <nav aria-label="Menu principal">
+    <ul class="menu">
+      <li><a href="{{ url_for('web.painel') }}">Painel</a></li>
+      {% if usuario.perfil in ('operador', 'verificador', 'gestora', 'admin') %}<li><a href="{{ url_for('web.lotes_lista') }}">Lotes</a></li>{% endif %}
+      {% if usuario.perfil == 'operador' %}<li><a href="{{ url_for('web.lotes_importar') }}">Importar CSV</a></li>{% endif %}
+      {% if usuario.perfil in ('verificador', 'gestora', 'admin') %}<li><a href="{{ url_for('web.verificacao_fila') }}">Verificação</a></li>{% endif %}
+      {% if usuario.perfil in ('empresa', 'operador', 'gestora', 'admin') %}<li><a href="{{ url_for('web.vitrine') }}">Vitrine</a></li>
+      <li><a href="{{ url_for('web.reservas') }}">Reservas e pagamentos</a></li>
+      <li><a href="{{ url_for('web.comprovantes') }}">Comprovantes</a></li>{% endif %}
+      {% if usuario.perfil in ('empresa', 'gestora', 'admin') %}<li><a href="{{ url_for('web.metas') }}">Metas</a></li>{% endif %}
+      {% if usuario.perfil in ('gestora', 'admin') %}<li><a href="{{ url_for('web.organizacoes') }}">Organizações</a></li>{% endif %}
+      {% if usuario.perfil == 'admin' %}<li><a href="{{ url_for('web.usuarios') }}">Usuários</a></li>
+      <li><a href="{{ url_for('web.materiais') }}">Materiais</a></li>
+      <li><a href="{{ url_for('web.parametros_tela') }}">Parâmetros</a></li>{% endif %}
+      {% if usuario.perfil in ('empresa', 'operador', 'gestora', 'admin') %}<li><a href="{{ url_for('web.relatorios') }}">Relatórios</a></li>{% endif %}
+      {% if usuario.perfil in ('gestora', 'admin') %}<li><a href="{{ url_for('web.auditoria_tela') }}">Auditoria</a></li>{% endif %}
+      <li><a href="{{ url_for('web.notificacoes_tela') }}">Notificações{% if nao_lidas %} <span class="selo" aria-label="{{ nao_lidas }} não lidas">{{ nao_lidas }}</span>{% endif %}</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+</header>
+<p class="faixa-simulacao" role="note">Protótipo acadêmico com dados fictícios. Simulação sem valor jurídico e sem integração com SINIR, NF-e ou bancos.</p>
+<main id="conteudo" tabindex="-1">
+  {% with mensagens = get_flashed_messages(with_categories=true) %}
+  {% if mensagens %}<div class="mensagens" role="status" aria-live="polite">
+    {% for categoria, msg in mensagens %}<p class="msg msg-{{ categoria }}">{{ msg }}</p>{% endfor %}
+  </div>{% endif %}
+  {% endwith %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer class="rodape"><p>Rastreio Reciclável · Trabalho conjunto MAD e QS · {{ aviso_simulacao }}</p></footer>
+</body>
+</html>

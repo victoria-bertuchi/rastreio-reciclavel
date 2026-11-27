@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, selecao, erros_gerais %}
+{% block titulo %}Metas{% endblock %}
+{% block conteudo %}
+<h1>Metas anuais</h1>
+<div class="tabela-rolagem"><table><thead><tr>{% if usuario.perfil != 'empresa' %}<th scope="col">Empresa</th>{% endif %}<th scope="col">Ano</th><th scope="col">Material</th><th scope="col">Massa-alvo</th>{% if usuario.perfil == 'empresa' %}<th scope="col">Ações</th>{% endif %}</tr></thead><tbody>
+{% for m in metas %}<tr>{% if usuario.perfil != 'empresa' %}<td>{{ m.empresa_nome }}</td>{% endif %}<td>{{ m.ano }}</td><td>{{ m.material_nome }}</td><td>{{ m.massa_alvo_g|kg }}</td>{% if usuario.perfil == 'empresa' %}<td><a href="{{ url_for('web.metas', editar=m.id) }}">Editar</a></td>{% endif %}</tr>
+{% else %}<tr><td colspan="5">Nenhuma meta.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if usuario.perfil == 'empresa' %}
+<h2>{{ 'Editar meta' if editar else 'Nova meta' }}</h2>
+{{ erros_gerais(erros) }}
+<form method="post" class="cartao" novalidate>{{ csrf_campo() }}
+  {% if editar %}<input type="hidden" name="id" value="{{ editar }}">{% endif %}
+  {{ campo('ano', 'Ano', form, erros, tipo='number', obrigatorio=True, attrs='min="2000" max="2100"') }}
+  <div class="campo{% if erros.get('material_id') %} com-erro{% endif %}"><label for="f-material_id">Material *</label>
+    <select id="f-material_id" name="material_id" required><option value="">Selecione…</option>{% for m in materiais %}<option value="{{ m.id }}" {% if form.get('material_id')|string == m.id|string %}selected{% endif %}>{{ m.nome }}</option>{% endfor %}</select>
+    {% if erros.get('material_id') %}<p class="erro-campo">{{ erros['material_id'] }}</p>{% endif %}</div>
+  {{ campo('massa_alvo', 'Massa-alvo (kg)', form, erros, obrigatorio=True, ajuda='Maior que zero. Ex.: 1.500,000', attrs='inputmode="decimal"') }}
+  <button class="botao" type="submit">Salvar meta</button>
+</form>
+{% endif %}
+{% endblock %}

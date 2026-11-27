@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block titulo %}Lote nº {{ lote.id }} na vitrine{% endblock %}
+{% block conteudo %}
+<h1>Lote nº {{ lote.id }} · {{ lote.material_nome }}</h1>
+<section class="cartao"><dl class="dados">
+  <dt>Cooperativa</dt><dd>{{ lote.cooperativa_nome }} ({{ lote.cooperativa_municipio }}/{{ lote.cooperativa_uf }})</dd>
+  <dt>Data da venda</dt><dd>{{ lote.data_venda|data }} (conta para metas de {{ lote.data_venda[:4] }})</dd>
+  <dt>Massa líquida homologada</dt><dd>{{ lote.peso_homologado_g|kg }}</dd>
+  <dt>Preço por kg</dt><dd>{{ lote.preco_kg_centavos|brl }}</dd>
+  <dt>Valor total (lote inteiro)</dt><dd><strong>{{ lote.valor_total_centavos|brl }}</strong></dd>
+</dl>
+{% if usuario.perfil == 'empresa' %}
+<form method="post" action="{{ url_for('web.vitrine_reservar', lote_id=lote.id) }}">{{ csrf_campo() }}
+  <p class="ajuda">A compra é sempre do lote inteiro. A reserva expira em {{ par03 }} horas sem aceite da cooperativa.</p>
+  <button class="botao" type="submit">Reservar este lote</button></form>
+{% endif %}
+</section>
+<p><a href="{{ url_for('web.vitrine') }}">← Voltar à vitrine</a></p>
+{% endblock %}

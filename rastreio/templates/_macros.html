@@ -1,0 +1,38 @@
+{% macro campo(nome, rotulo, form, erros, tipo='text', obrigatorio=False, ajuda=None, attrs='') -%}
+<div class="campo{% if erros.get(nome) %} com-erro{% endif %}">
+  <label for="f-{{ nome }}">{{ rotulo }}{% if obrigatorio %} <span aria-hidden="true">*</span>{% endif %}</label>
+  {% if tipo == 'textarea' %}
+  <textarea id="f-{{ nome }}" name="{{ nome }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% endif %} {{ attrs|safe }}>{{ form.get(nome, '') or '' }}</textarea>
+  {% else %}
+  <input id="f-{{ nome }}" name="{{ nome }}" type="{{ tipo }}" value="{{ form.get(nome, '') if form.get(nome) is not none else '' }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% elif ajuda %}aria-describedby="a-{{ nome }}"{% endif %} {{ attrs|safe }}>
+  {% endif %}
+  {% if ajuda %}<small id="a-{{ nome }}" class="ajuda">{{ ajuda }}</small>{% endif %}
+  {% if erros.get(nome) %}<p id="e-{{ nome }}" class="erro-campo">{{ erros[nome] }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro selecao(nome, rotulo, opcoes, form, erros, obrigatorio=False, vazio='Selecione…') -%}
+<div class="campo{% if erros.get(nome) %} com-erro{% endif %}">
+  <label for="f-{{ nome }}">{{ rotulo }}{% if obrigatorio %} <span aria-hidden="true">*</span>{% endif %}</label>
+  <select id="f-{{ nome }}" name="{{ nome }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% endif %}>
+    {% if vazio %}<option value="">{{ vazio }}</option>{% endif %}
+    {% for valor, texto in opcoes %}<option value="{{ valor }}" {% if form.get(nome)|string == valor|string %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+  </select>
+  {% if erros.get(nome) %}<p id="e-{{ nome }}" class="erro-campo">{{ erros[nome] }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro erros_gerais(erros) -%}
+{% if erros %}<div class="msg msg-erro" role="alert"><p><strong>Corrija os campos indicados:</strong></p><ul>{% for c, m in erros.items() %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+{%- endmacro %}
+
+{% macro paginacao(pagina, total, por_pagina, endpoint, args) -%}
+{% set paginas = ((total + por_pagina - 1) // por_pagina) or 1 %}
+<nav class="paginacao" aria-label="Paginação">
+  <span>{{ total }} registro(s) · página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina > 1 %}<a href="{{ url_for(endpoint, pagina=pagina-1, **args) }}">← Anterior</a>{% endif %}
+  {% if pagina < paginas %}<a href="{{ url_for(endpoint, pagina=pagina+1, **args) }}">Próxima →</a>{% endif %}
+</nav>
+{%- endmacro %}
+
+{% macro estado(e) -%}<span class="estado estado-{{ e|lower|replace(' ', '-')|replace('ç','c')|replace('ã','a') }}">{{ e }}</span>{%- endmacro %}

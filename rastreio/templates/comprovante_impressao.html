@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprovante {{ cp.id }}</title><link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}"></head>
+<body class="impressao"><main>
+<h1>Comprovante de recuperação de massa (simulação do CCRLR)</h1>
+{% include '_comprovante_dados.html' %}
+<p class="ajuda">Confira a validade em {{ url_for('web.consulta_publica', id=cp.id, _external=True) }}</p>
+<p class="nao-imprimir">Use a função Imprimir do navegador (Ctrl+P) e escolha "Salvar como PDF".</p>
+</main></body></html>

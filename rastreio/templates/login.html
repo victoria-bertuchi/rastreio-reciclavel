@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>Entrar</h1>
+  {% if erro %}<p class="msg msg-erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post">
+    {{ csrf_campo() }}
+    <div class="campo"><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" autocomplete="username" required value="{{ email }}"></div>
+    <div class="campo"><label for="f-senha">Senha</label><input id="f-senha" name="senha" type="password" autocomplete="current-password" required></div>
+    <button type="submit" class="botao">Entrar</button>
+  </form>
+  <p><a href="{{ url_for('web.consulta_publica') }}">Consultar a validade de um comprovante (sem login)</a></p>
+</section>
+{% endblock %}

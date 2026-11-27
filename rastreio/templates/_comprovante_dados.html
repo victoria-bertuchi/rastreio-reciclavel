@@ -1,0 +1,13 @@
+<p class="aviso-simulacao" role="note"><strong>{{ aviso_simulacao }}</strong></p>
+<dl class="dados">
+  <dt>ID do comprovante</dt><dd><strong>{{ cp.id }}</strong></dd>
+  <dt>Situação</dt><dd>{% if cp.status == 'valido' %}<strong class="ok">VÁLIDO</strong>{% else %}<strong class="alerta">CANCELADO</strong> em {{ cp.cancelado_em|datahora }}. Motivo: {{ cp.motivo_cancelamento }}{% endif %}</dd>
+  <dt>Empresa (titular, intransferível)</dt><dd>{{ cp.empresa_nome }} · CNPJ {{ cp.empresa_cnpj|cnpj }}</dd>
+  <dt>Lote</dt><dd>nº {{ cp.lote_id }} · cooperativa {{ cp.cooperativa_nome }}</dd>
+  <dt>Material</dt><dd>{{ cp.material_nome }}</dd>
+  <dt>Massa líquida homologada</dt><dd>{{ cp.massa_liquida_g|kg }}</dd>
+  <dt>Período de apuração</dt><dd>{{ cp.periodo }}</dd>
+  <dt>Valor</dt><dd>{{ cp.valor_centavos|brl }}</dd>
+  <dt>Data de emissão</dt><dd>{{ cp.emitido_em|datahora }}</dd>
+  <dt>Hash SHA-256 dos dados</dt><dd class="quebra"><code>{{ cp.hash }}</code> {% if hash_ok %}(confere){% else %}<strong class="alerta">(NÃO confere)</strong>{% endif %}</dd>
+</dl>
