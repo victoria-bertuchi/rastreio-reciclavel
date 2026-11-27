@@ -42,3 +42,23 @@ Todos os requisitos "Deveria" (RF-14, RF-17, RF-29, RF-30, RF-34, RF-36, RF-38, 
 1. **"2.000" era lido como 2 kg**, e não dois mil. Detectado por `test_rascunho_editavel`. Corrigido para tratar o ponto como separador de milhar no padrão brasileiro (DECISOES D-29). O mesmo erro afetava as metas dos dados de demonstração ("5.000" virava 5 kg).
 2. **Rolagem horizontal em 360 px** nas telas de detalhe do lote, lista de lotes e vitrine. Causas: campo de arquivo largo, formulários em linha e coluna de histórico com JSON longo. Detectado pelo script em Chrome headless. Corrigido no CSS. A coluna "Depois" do histórico fica oculta em telas estreitas (o conteúdo continua acessível na tela de auditoria).
 3. Os demais testes que falharam na primeira execução eram **erros nos próprios testes** (expectativa de arredondamento calculada errada, SQL ambíguo e geração de CNPJ inválido no teste), não no sistema. Foram corrigidos nos testes.
+
+## 6. Revisão de 27/11/2026 (entrega comparada com o documento)
+
+**Corrigido nesta revisão** (detalhes em DECISOES.md):
+1. Datas exibidas e digitadas em dd/mm/aaaa em todos os navegadores (D-46). Antes, o formato dependia do idioma do sistema.
+2. RNF-09: a inicialização dos parâmetros e a carga de demonstração passaram a gerar eventos de auditoria (D-47).
+3. RF-02: um caso respondia 404 sem auditoria. Agora responde 403 com auditoria (D-48).
+4. RN-12: o Verificador deixou de ver as reservas, os valores e os comprovantes na tela do lote (D-12).
+5. Regras criadas pela equipe que não estão no documento e foram removidas:
+   - senha com no mínimo 8 caracteres (D-06);
+   - data de pagamento não futura (D-19);
+   - anexos só antes da homologação (D-32);
+   - formato restrito do MTR e conversão para maiúsculas (D-05b);
+   - tamanhos mínimos de razão social e nomes (D-05b).
+
+**Continua pendente ou sob risco de interpretação:**
+- **Política de senha:** sem regra de tamanho mínimo, o sistema aceita senhas fracas, como manda o documento (que não define política). Recomenda-se que a equipe de requisitos defina uma.
+- **Seção 11, estado "Pago":** nenhum lote da demonstração fica parado em Pago (D-17). Se a equipe de testes considerar que "cobrir todos os estados" exige um lote parado em Pago, este item fica não atendido.
+- **Pontos mantidos que divergem da letra do documento:** RF-13 (D-08), RN-02 × RN-14 (D-15) e RF-26 (D-18), resumidos em DECISOES D-49.
+- Bancos criados antes desta revisão (pasta `instancia/`) ainda têm o limite antigo de 30 caracteres no MTR. Apague a pasta e rode `python -m rastreio demo` de novo.

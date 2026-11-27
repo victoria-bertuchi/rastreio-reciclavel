@@ -35,8 +35,8 @@ def _validar_email(email, erros, campo="email", obrigatorio=True):
 def _validar_organizacao(con, dados, tipo, id_atual=None):
     erros = {}
     razao = (dados.get("razao_social") or "").strip()
-    if len(razao) < 3:
-        erros["razao_social"] = "Informe a razão social (mínimo de 3 caracteres)."
+    if not razao:
+        erros["razao_social"] = "Informe a razão social."
     cnpj = regras.somente_digitos(dados.get("cnpj"))
     # RF-03 / RF-04: CNPJ com dígitos verificadores válidos; duplicado é recusado (também por UNIQUE no banco).
     if not regras.cnpj_valido(cnpj):
@@ -170,9 +170,9 @@ def salvar_material(con, usuario, nome, grupo, material_id=None):
     exigir_perfil(con, usuario, "admin", recurso="material.salvar")
     nome, grupo = (nome or "").strip(), (grupo or "").strip()
     erros = {}
-    if len(nome) < 2:
+    if not nome:
         erros["nome"] = "Informe o nome do material."
-    if len(grupo) < 2:
+    if not grupo:
         erros["grupo"] = "Informe o grupo do material (ex.: Plástico)."
     existente = um(con, "SELECT id FROM material WHERE lower(nome) = lower(?)", (nome,))
     if existente and existente["id"] != material_id:
@@ -225,7 +225,7 @@ def criar_usuario(con, usuario, nome, email, perfil, organizacao_id, senha, _sem
         exigir_perfil(con, usuario, "admin", recurso="usuario.criar")
     erros = {}
     nome = (nome or "").strip()
-    if len(nome) < 2:
+    if not nome:
         erros["nome"] = "Informe o nome."
     email = _validar_email(email, erros)
     if email and um(con, "SELECT id FROM usuario WHERE email = ?", (email,)):

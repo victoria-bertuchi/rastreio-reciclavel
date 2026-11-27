@@ -3,6 +3,9 @@
   <label for="f-{{ nome }}">{{ rotulo }}{% if obrigatorio %} <span aria-hidden="true">*</span>{% endif %}</label>
   {% if tipo == 'textarea' %}
   <textarea id="f-{{ nome }}" name="{{ nome }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% endif %} {{ attrs|safe }}>{{ form.get(nome, '') or '' }}</textarea>
+  {% elif tipo == 'date' %}
+  {# Seção 5.2 / RNF-12: data digitada e exibida em dd/mm/aaaa, independentemente do idioma do navegador. #}
+  <input id="f-{{ nome }}" name="{{ nome }}" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" value="{{ form.get(nome)|data_campo }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% elif ajuda %}aria-describedby="a-{{ nome }}"{% endif %} {{ attrs|safe }}>
   {% else %}
   <input id="f-{{ nome }}" name="{{ nome }}" type="{{ tipo }}" value="{{ form.get(nome, '') if form.get(nome) is not none else '' }}" {% if obrigatorio %}required{% endif %} {% if erros.get(nome) %}aria-invalid="true" aria-describedby="e-{{ nome }}"{% elif ajuda %}aria-describedby="a-{{ nome }}"{% endif %} {{ attrs|safe }}>
   {% endif %}

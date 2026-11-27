@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS lote (
     peso_homologado_g          INTEGER,
     justificativa_divergencia  TEXT,
     nfe                        TEXT NOT NULL CHECK (length(nfe) = 44 AND nfe NOT GLOB '*[^0-9]*'),
-    mtr                        TEXT NOT NULL CHECK (length(mtr) BETWEEN 1 AND 30),
+    mtr                        TEXT NOT NULL CHECK (length(mtr) BETWEEN 1 AND 100),
     origem                     TEXT NOT NULL CHECK (origem IN ('nacional', 'importada')),
     estado                     TEXT NOT NULL DEFAULT 'Rascunho' CHECK (estado IN (
                                    'Rascunho', 'Submetido', 'Em verificação', 'Homologado', 'Rejeitado',

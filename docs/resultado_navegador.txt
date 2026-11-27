@@ -1,4 +1,3 @@
-Contraste (WCAG AA exige 4,5:1 para texto normal):
   texto sobre fundo: 16.23:1 OK
   botão (branco sobre verde): 7.87:1 OK
   link: 8.04:1 OK
@@ -7,6 +6,7 @@ Contraste (WCAG AA exige 4,5:1 para texto normal):
   aviso: 7.06:1 OK
   texto de ajuda: 8.86:1 OK
   estado publicado: 9.12:1 OK
+  estado homologado: 7.00:1 OK
 360px /painel: OK
 360px /lotes: OK
 360px /lotes/novo: OK

@@ -79,7 +79,7 @@
 <section class="cartao">
 <h2>Anexos (NF-e e MTR)</h2>
 <ul>{% for a in anexos %}<li><a href="{{ url_for('web.anexo_baixar', anexo_id=a.id) }}">{{ a.tipo|upper }}: {{ a.nome_arquivo }}</a> ({{ (a.tamanho / 1024)|round(1) }} KB)</li>{% else %}<li>Nenhum anexo.</li>{% endfor %}</ul>
-{% if usuario.perfil == 'operador' and lote.estado in ('Rascunho', 'Submetido', 'Em verificação') %}
+{% if usuario.perfil == 'operador' %}
 <form method="post" action="{{ url_for('web.lote_anexar', lote_id=lote.id) }}" enctype="multipart/form-data" class="em-linha">{{ csrf_campo() }}
   <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="nfe">NF-e</option><option value="mtr">MTR</option></select></div>
   <div class="campo"><label for="f-arq">Arquivo (PDF, PNG ou JPG)</label><input id="f-arq" type="file" name="arquivo" accept=".pdf,.png,.jpg,.jpeg" required></div>

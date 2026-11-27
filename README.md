@@ -98,11 +98,11 @@ Há também uma reserva aceita **com pagamento informado aguardando confirmaçã
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest                                   # 173 testes
+python -m pytest                                   # 181 testes
 python -m pytest --cov=rastreio --cov-report=term  # com cobertura
 ```
 
-O resultado da última execução (173 aprovados, cobertura total de 93%, `dominio/regras.py` com 99%) está em [docs/resultado_testes.txt](docs/resultado_testes.txt).
+O resultado da última execução (181 aprovados, cobertura total de 93%, `dominio/regras.py` com 99%) está em [docs/resultado_testes.txt](docs/resultado_testes.txt).
 
 | Arquivo | Cobre |
 |---|---|

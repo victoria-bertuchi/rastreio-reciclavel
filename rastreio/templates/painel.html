@@ -37,8 +37,8 @@
   <section class="cartao">
     <h2>Painel agregado</h2>
     <form method="get" class="filtros">
-      <div class="campo"><label for="f-de">Venda de</label><input id="f-de" name="de" type="date" value="{{ de }}"></div>
-      <div class="campo"><label for="f-ate">até</label><input id="f-ate" name="ate" type="date" value="{{ ate }}"></div>
+      <div class="campo"><label for="f-de">Venda de</label><input id="f-de" name="de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" value="{{ de|data_campo }}"></div>
+      <div class="campo"><label for="f-ate">até</label><input id="f-ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" value="{{ ate|data_campo }}"></div>
       <button class="botao secundario" type="submit">Filtrar período</button>
     </form>
     <p>Tempo médio de verificação (submissão até decisão): <strong>{% if painel.tempo_medio_verificacao_horas is not none %}{{ (painel.tempo_medio_verificacao_horas|string).replace('.', ',') }} h{% else %}—{% endif %}</strong> em {{ painel.lotes_verificados }} lote(s).</p>

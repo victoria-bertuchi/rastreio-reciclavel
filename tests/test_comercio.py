@@ -175,7 +175,9 @@ def test_pagamento_so_depois_do_aceite(cen):
     with pytest.raises(AcessoNegado):
         _pagar(cen, rid, empresa=cen.empresa_b)
     with pytest.raises(ErroNegocio):
-        comercio.informar_pagamento(cen.con, cen.empresa, rid, "16/06/2026", "1800")  # data futura
+        comercio.informar_pagamento(cen.con, cen.empresa, rid, "31/02/2026", "1800")  # data inexistente
+    with pytest.raises(ErroNegocio):
+        comercio.informar_pagamento(cen.con, cen.empresa, rid, "", "1800")  # data obrigatória (RF-26)
     assert _pagar(cen, rid) is True
 
 

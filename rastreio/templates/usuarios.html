@@ -29,7 +29,7 @@
   <div class="campo{% if erros.get('organizacao_id') %} com-erro{% endif %}"><label for="f-org">Organização (não se aplica a Admin e Verificador)</label>
     <select id="f-org" name="organizacao_id"><option value="">Sem organização</option>{% for o in orgs %}<option value="{{ o.id }}" {% if form.get('organizacao_id')|string == o.id|string %}selected{% endif %}>{{ tipos[o.tipo] }} · {{ o.razao_social }}</option>{% endfor %}</select>
     {% if erros.get('organizacao_id') %}<p class="erro-campo">{{ erros['organizacao_id'] }}</p>{% endif %}</div>
-  {{ campo('senha', 'Senha inicial', {}, erros, tipo='password', obrigatorio=True, ajuda='Mínimo de 8 caracteres.', attrs='autocomplete="new-password"') }}
+  {{ campo('senha', 'Senha inicial', {}, erros, tipo='password', obrigatorio=True, attrs='autocomplete="new-password"') }}
   <button class="botao" type="submit">Criar usuário</button>
 </form>
 {% endblock %}

@@ -69,6 +69,20 @@ Acrescente comentários em português no código para facilitar a compreensão, 
 
 **Como foi atendido:** foram acrescentadas 182 linhas de comentário (`# RF-xx`, `# RN-xx`, `# RNF-xx`, com referência às decisões) acima dos trechos principais dos 19 arquivos Python, e nenhuma linha existente foi alterada ou removida. A conferência foi automática: os tokens de código de cada arquivo (ignorando comentários) foram comparados com a versão anterior do git, e o diff tem 182 linhas adicionadas e 0 removidas, todas de comentário. Depois, a suíte completa foi executada de novo: 173 testes aprovados, 0 falhas, mesma cobertura (2377 instruções, 93%). O resultado está em `docs/resultado_testes.txt`.
 
+### Prompt 5 (na thread de desenvolvimento, sem anexos)
+
+```
+Antes de encaminhar o sistema à equipe de testes, revise a entrega comparando-a, item por item, com o documento de requisitos. Verifique se há requisitos não implementados, regras implementadas de forma diferente da descrita e decisões que contradigam o documento.
+
+Caso encontre algum problema, faça a correção, execute novamente os testes e atualize o DECISOES.md e o PENDENCIAS.md. Informe o que foi encontrado e o que foi alterado. Se nada for encontrado, informe também.
+```
+
+**Como foi atendido:** a IA comparou o código com cada item das Seções 4 a 13 e listou todas as validações existentes para encontrar regras não previstas no documento. Ela encontrou 9 problemas e corrigiu todos:
+- 4 divergências: datas fora do padrão dd/mm/aaaa (Seção 5.2), alterações sem auditoria (RNF-09), um 404 no lugar de 403 (RF-02) e dados comerciais visíveis ao Verificador (RN-12);
+- 5 regras inventadas, que foram removidas: tamanho mínimo de senha, data de pagamento não futura, anexo só antes da homologação, formato restrito do MTR e tamanhos mínimos de nomes.
+
+Também acrescentou 8 testes. A suíte foi executada de novo: 181 aprovados, 0 falhas. Nenhum requisito não implementado foi encontrado. As decisões mantidas que divergem da letra do documento estão em DECISOES D-49. Detalhes em DECISOES D-46 a D-49 e PENDENCIAS §6.
+
 ## Como a IA trabalhou (sequência)
 
 1. Leu a proposta e o documento de requisitos inteiros (texto extraído dos PDFs).

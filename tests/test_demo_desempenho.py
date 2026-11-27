@@ -143,3 +143,10 @@ def test_desempenho_pela_tela(app, volume):
         r = c.get(url)
         duracao = time.perf_counter() - inicio
         assert r.status_code == 200 and duracao < 2.0, (url, duracao)
+
+
+def test_carga_demo_audita_todas_as_alteracoes(demo):
+    """RNF-09: aceite do termo e materiais dos destinatários da carga também geram eventos."""
+    usuarios = um(demo, "SELECT COUNT(*) AS n FROM usuario")["n"]
+    assert um(demo, "SELECT COUNT(*) AS n FROM evento_auditoria WHERE acao = 'usuario.aceite_termo'")["n"] == usuarios
+    assert um(demo, "SELECT COUNT(*) AS n FROM evento_auditoria WHERE acao = 'demo.destinatario_materiais'")["n"] == 2

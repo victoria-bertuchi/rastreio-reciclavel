@@ -7,7 +7,7 @@
 {{ erros_gerais(erros) }}
 <form method="post" class="cartao" novalidate id="form-lote" data-par01="{{ par01 }}">
   {{ csrf_campo() }}
-  {{ campo('data_venda', 'Data da venda', form, erros, tipo='date', obrigatorio=True, ajuda='Não pode ser futura.') }}
+  {{ campo('data_venda', 'Data da venda', form, erros, tipo='date', obrigatorio=True, ajuda='Formato dd/mm/aaaa. Não pode ser futura.') }}
   <div class="campo{% if erros.get('material_id') %} com-erro{% endif %}"><label for="f-material_id">Material *</label>
     <select id="f-material_id" name="material_id" required {% if erros.get('material_id') %}aria-invalid="true" aria-describedby="e-material_id"{% endif %}><option value="">Selecione…</option>
     {% for m in materiais %}<option value="{{ m.id }}" {% if form.get('material_id')|string == m.id|string %}selected{% endif %}>{{ m.nome }}{% if not m.ativo %} (inativo){% endif %}</option>{% endfor %}</select>
@@ -21,7 +21,7 @@
     <small class="ajuda">Só são aceitos destinatários cadastrados que aceitem o material informado.</small>
     {% if erros.get('destinatario_id') %}<p id="e-destinatario_id" class="erro-campo">{{ erros['destinatario_id'] }}</p>{% endif %}</div>
   {{ campo('nfe', 'Número da NF-e', form, erros, obrigatorio=True, ajuda='44 dígitos numéricos.', attrs='inputmode="numeric" maxlength="44" autocomplete="off"') }}
-  {{ campo('mtr', 'Número do MTR', form, erros, obrigatorio=True, ajuda='Até 30 caracteres.', attrs='maxlength="30" autocomplete="off"') }}
+  {{ campo('mtr', 'Número do MTR', form, erros, obrigatorio=True, attrs='maxlength="100" autocomplete="off"') }}
   <fieldset class="campo{% if erros.get('origem') %} com-erro{% endif %}"><legend>Origem *</legend>
     <div class="campo-check"><input type="radio" id="o-nac" name="origem" value="nacional" {% if form.get('origem') == 'nacional' %}checked{% endif %}><label for="o-nac">Nacional</label></div>
     <div class="campo-check"><input type="radio" id="o-imp" name="origem" value="importada" {% if form.get('origem') == 'importada' %}checked{% endif %}><label for="o-imp">Importada (inelegível: será rejeitado automaticamente)</label></div>

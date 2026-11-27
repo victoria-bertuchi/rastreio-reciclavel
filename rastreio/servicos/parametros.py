@@ -41,9 +41,15 @@ DEFINICOES = {
 # Seção 12: grava os valores padrão na primeira execução.
 def inicializar(con):
     with transacao(con):
+        inseridos = {}
         for chave, (_, padrao, *_resto) in DEFINICOES.items():
-            con.execute("INSERT OR IGNORE INTO parametro (chave, valor, atualizado_em) VALUES (?, ?, ?)",
-                        (chave, padrao, relogio.agora_iso()))
+            cur = con.execute("INSERT OR IGNORE INTO parametro (chave, valor, atualizado_em) VALUES (?, ?, ?)",
+                              (chave, padrao, relogio.agora_iso()))
+            if cur.rowcount:
+                inseridos[chave] = padrao
+        if inseridos:
+            # RNF-09: a gravação dos valores padrão também é registrada na trilha (ator: sistema).
+            auditoria.registrar(con, None, "parametro.inicializar", "parametro", None, None, inseridos)
 
 
 def _bruto(con, chave):

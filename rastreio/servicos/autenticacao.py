@@ -10,7 +10,6 @@ from . import auditoria, parametros
 
 # RF-01: "Inválida mostra mensagem genérica" (a mesma para todos os casos, DECISOES D-26).
 MENSAGEM_GENERICA = "E-mail ou senha inválidos, ou acesso temporariamente bloqueado. Verifique os dados e tente novamente."
-TAMANHO_MINIMO_SENHA = 8
 ROUNDS_BCRYPT = 12  # custo adaptativo do bcrypt (RNF-02); os testes usam um custo menor
 
 
@@ -27,8 +26,9 @@ def senha_confere(senha, senha_hash):
 
 
 def validar_senha_nova(senha):
-    if len(senha or "") < TAMANHO_MINIMO_SENHA:
-        raise ErroNegocio(f"A senha deve ter no mínimo {TAMANHO_MINIMO_SENHA} caracteres.", campo="senha")
+    # O documento não define política de senha; só se exige que ela seja informada (DECISOES D-06).
+    if not (senha or "").strip():
+        raise ErroNegocio("Informe a senha.", campo="senha")
 
 
 # Hash usado para gastar o mesmo tempo quando o e-mail não existe (evita descobrir e-mails pelo tempo de resposta).

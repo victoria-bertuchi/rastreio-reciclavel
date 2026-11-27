@@ -408,7 +408,9 @@ def test_clonar_e_editar_pela_tela(app, demo):
     rej = um(demo, "SELECT id FROM lote WHERE estado = 'Rejeitado' AND cooperativa_id = ?", (coop,))["id"]
     html = op.get(f"/lotes/{rej}/clonar").get_data(as_text=True)
     assert "Motivo da rejeição do lote original" in html
-    form = dict(re.findall(r'name="(data_venda|peso_bruto|rejeito)" type="[a-z]+" value="([^"]*)"', html))
+    form = {campo: re.search(rf'name="{campo}"[^>]*value="([^"]*)"', html).group(1)
+            for campo in ("data_venda", "peso_bruto", "rejeito")}
+    assert re.fullmatch(r"\d{2}/\d{2}/\d{4}", form["data_venda"])  # Seção 5.2: dd/mm/aaaa
     form.update(material_id=um(demo, "SELECT material_id FROM lote WHERE id = ?", (rej,))["material_id"],
                 destinatario_id=um(demo, "SELECT destinatario_id FROM lote WHERE id = ?", (rej,))["destinatario_id"],
                 nfe="3" * 44, mtr="MTR-CLONE-UI", origem="nacional")
@@ -450,3 +452,63 @@ def test_linha_de_comando(tmp_path, monkeypatch, capsys):
     assert main(["expirar"]) == 0
     saida = capsys.readouterr().out
     assert "carregados" in saida and "já carregados" in saida and "Trilha íntegra" in saida
+
+
+# ------------------------------------------------------------------ correções da revisão contra o documento
+def test_editar_organizacao_da_gestora_sem_permissao_da_403_auditado(app, demo):
+    """RF-02: recurso não permitido retorna 403 (antes retornava 404) e gera auditoria."""
+    gestora_org = um(demo, "SELECT id FROM organizacao WHERE tipo = 'gestora'")["id"]
+    c = app.test_client()
+    entrar(c, USUARIOS["gestora"])
+    antes = um(demo, "SELECT COUNT(*) AS n FROM evento_auditoria WHERE acao = 'acesso.negado'")["n"]
+    assert c.get(f"/organizacoes/{gestora_org}/editar").status_code == 403
+    assert um(demo, "SELECT COUNT(*) AS n FROM evento_auditoria WHERE acao = 'acesso.negado'")["n"] == antes + 1
+    adm = app.test_client()
+    entrar(adm, USUARIOS["admin"])
+    assert adm.get(f"/organizacoes/{gestora_org}/editar").status_code == 200
+
+
+def test_verificador_nao_ve_dados_comerciais_do_lote(app, demo):
+    """RN-12: o Verificador vê o lote, mas não reservas, empresas compradoras, valores ou comprovantes."""
+    lote = um(demo, "SELECT lote_id FROM comprovante WHERE status = 'valido' LIMIT 1")["lote_id"]
+    cp = um(demo, "SELECT id FROM comprovante WHERE lote_id = ? AND status = 'valido'", (lote,))["id"]
+    ver = app.test_client()
+    entrar(ver, USUARIOS["verificador"])
+    html = ver.get(f"/lotes/{lote}").get_data(as_text=True)
+    assert cp not in html and "<h2>Reservas</h2>" not in html
+    ges = app.test_client()
+    entrar(ges, USUARIOS["gestora"])
+    assert cp in ges.get(f"/lotes/{lote}").get_data(as_text=True)
+
+
+def test_campos_de_data_em_formato_brasileiro(app, demo):
+    """Seção 5.2 / RNF-12: nenhum campo de data depende do idioma do navegador (sem type=date)."""
+    for email, urls in ((USUARIOS["operador"], ["/lotes/novo", "/lotes", "/relatorios"]),
+                        (USUARIOS["gestora"], ["/painel", "/relatorios"]),
+                        (USUARIOS["empresa"], ["/reservas"])):
+        c = app.test_client()
+        entrar(c, email)
+        for url in urls:
+            html = c.get(url).get_data(as_text=True)
+            assert 'type="date"' not in html, url
+            assert 'placeholder="dd/mm/aaaa"' in html, url
+    c = app.test_client()
+    entrar(c, USUARIOS["operador"])
+    html = c.get("/lotes?de=2026-01-01&ate=31/12/2026").get_data(as_text=True)
+    assert 'value="01/01/2026"' in html and 'value="31/12/2026"' in html
+
+
+def test_lote_criado_com_data_digitada_em_dd_mm_aaaa(app, demo):
+    from rastreio import relogio
+    c = app.test_client()
+    entrar(c, USUARIOS["operador"])
+    dest = um(demo, "SELECT id FROM organizacao WHERE tipo = 'destinatario' ORDER BY id LIMIT 1")["id"]
+    pet = um(demo, "SELECT id FROM material WHERE nome = 'Plástico PET'")["id"]
+    hoje = relogio.hoje_local().strftime("%d/%m/%Y")
+    r = post(c, "/lotes/novo", {"data_venda": hoje, "material_id": pet, "peso_bruto": "100", "rejeito": "0",
+                                "destinatario_id": dest, "nfe": "6" * 44, "mtr": "mtr livre 01", "origem": "nacional"},
+             "/lotes/novo")
+    assert r.status_code == 302
+    lid = int(r.headers["Location"].rsplit("/", 1)[1])
+    assert um(demo, "SELECT data_venda, mtr FROM lote WHERE id = ?", (lid,))["data_venda"] == relogio.hoje_local().isoformat()
+    assert um(demo, "SELECT mtr FROM lote WHERE id = ?", (lid,))["mtr"] == "mtr livre 01"

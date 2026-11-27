@@ -38,12 +38,13 @@ Formato: **ID · requisitos envolvidos**, seguido de *Situação*, *Decisão* e 
 - **Decisão:** o Destinatário é apenas um cadastro (RF-05), sem login, porque a tabela de perfis da Seção 4 não o inclui.
 
 ### D-06 · Seção 4: usuários
-- **Decisão:** cada usuário tem um perfil e no máximo uma organização, do tipo compatível (operador → cooperativa, empresa → empresa, gestora → gestora). Admin e Verificador ficam sem organização. A regra é imposta também por `CHECK` no banco. A senha deve ter no mínimo 8 caracteres (o documento não define política de senha).
+- **Decisão:** cada usuário tem um perfil e no máximo uma organização, do tipo compatível (operador → cooperativa, empresa → empresa, gestora → gestora). Admin e Verificador ficam sem organização, o que também é imposto por `CHECK` no banco. A senha só precisa ser informada (não vazia).
+- **Revisão (27/11):** a versão anterior exigia senha de no mínimo 8 caracteres. O documento não define política de senha, então essa regra foi **removida** para não criar regra inexistente. A recomendação de definir uma política ficou em PENDENCIAS.md.
 
 ### D-12 · RN-12 × RF-18/RF-19: o que o Verificador vê (**CONFLITO**)
 - **Situação:** RN-12 diz que cada usuário só vê dados da própria organização, com exceções que não incluem o Verificador. O Verificador não tem organização (Seção 4), então pela letra da RN ele não veria nada, o que torna RF-18 a RF-20 impossíveis.
-- **Decisão:** o Verificador vê os lotes que **já saíram de Rascunho** (fila, detalhe, histórico e anexos). Rascunhos de cooperativas continuam invisíveis para ele.
-- **Motivo:** o papel de controle do Verificador (Seção 3) exige ver os lotes submetidos. Restringimos ao mínimo necessário.
+- **Decisão:** o Verificador vê os lotes que **já saíram de Rascunho** (fila, detalhe, histórico e anexos), porque é o mínimo necessário para verificar. Rascunhos continuam invisíveis para ele.
+- **Revisão (27/11):** antes, a tela do lote também mostrava ao Verificador as reservas (empresas compradoras e valores) e os comprovantes do lote. São dados comerciais de outras organizações, desnecessários para a verificação, e foram **ocultados** para ficar o mais perto possível de RN-12.
 
 ### D-25 · RN-12, RF-37: quem vê a trilha de auditoria
 - **Decisão:** a tela completa de auditoria e a verificação de integridade (RF-38) ficam disponíveis só para **Gestora e Admin** (visão global, RN-12). Os demais perfis veem o **histórico do próprio lote** na tela de detalhe, quando têm permissão para ver o lote.
@@ -67,12 +68,13 @@ Formato: **ID · requisitos envolvidos**, seguido de *Situação*, *Decisão* e 
 
 ### D-05b · RF-09: campos obrigatórios e formatos
 - **Decisão:**
-  - Todos os campos do RF-09 são obrigatórios, exceto as observações (até 2.000 caracteres).
-  - Peso bruto > 0. Rejeito ≥ 0 e **≤ peso bruto** (do contrário o peso líquido seria negativo). Pesos em kg com até 3 casas decimais.
-  - NF-e: exatamente 44 dígitos. O dígito verificador da chave **não** é conferido, porque o documento só exige 44 dígitos.
-  - MTR: o documento não define formato. Adotamos de 1 a 30 caracteres (letras, números, `-`, `/` e `.`), gravados em maiúsculas.
-  - A data da venda não pode ser futura, considerando o fuso America/Sao_Paulo.
+  - Todos os campos do RF-09 são obrigatórios, exceto as observações (limite técnico de 2.000 caracteres).
+  - Peso bruto > 0. Rejeito ≥ 0 e ≤ peso bruto, porque o rejeito é *parte* do material (Seção 2.4) e o peso líquido não pode ser negativo. Pesos em kg com até 3 casas decimais.
+  - NF-e: exatamente 44 dígitos (RN-02). O dígito verificador da chave não é conferido, porque o documento não exige.
+  - **MTR:** o documento não define formato, então ele só é obrigatório. Há um limite técnico de 100 caracteres e o valor é gravado como digitado (sem espaços nas pontas).
+  - A data da venda não pode ser futura, no fuso America/Sao_Paulo (RF-09).
   - Rascunhos também são validados por completo ao salvar ("campos obrigatórios validados").
+- **Revisão (27/11):** antes, o MTR só aceitava de 1 a 30 caracteres de um conjunto restrito (letras, números, `-`, `/` e `.`) e era convertido para maiúsculas. Isso era regra criada pela equipe e foi **removido**. Pela mesma razão, foram retirados os tamanhos mínimos inventados para a razão social (3 caracteres) e para os nomes (2 caracteres), que agora só precisam ser informados.
 
 ### D-06b · RN-04, RN-05: limites inclusivos
 - **Decisão:** "não pode passar de PAR-01 %" significa que um rejeito de **exatamente** 30% é aceito. Da mesma forma, divergência de **exatamente** PAR-02 % fica dentro da tolerância.
@@ -94,7 +96,8 @@ Formato: **ID · requisitos envolvidos**, seguido de *Situação*, *Decisão* e 
 - **Decisão:** colunas `data_venda;material;peso_bruto_kg;rejeito_kg;destinatario_cnpj;nfe;mtr;origem;observacoes`, em UTF-8 (com ou sem BOM), com separador `;` ou `,` detectado pelo cabeçalho. O material é identificado pelo nome do catálogo e o destinatário pelo CNPJ. Cada linha passa pelas mesmas validações do formulário. Linhas em branco são ignoradas e a numeração das linhas conta o cabeçalho como linha 1.
 
 ### D-32 · RF-16: anexos
-- **Decisão:** são aceitos PDF, PNG ou JPG de até PAR-08 MB, conferindo a extensão **e** a assinatura binária do arquivo. Anexos só podem ser incluídos antes da homologação (Rascunho, Submetido ou Em verificação), por coerência com RN-11. Os arquivos ficam em `instancia/anexos`.
+- **Decisão:** são aceitos PDF, PNG ou JPG de até PAR-08 MB, conferindo a extensão **e** a assinatura binária do arquivo (RF-16: "arquivo inválido é recusado"). Somente a Cooperativa dona do lote anexa, em qualquer estado. Os arquivos ficam em `instancia/anexos`.
+- **Revisão (27/11):** a versão anterior só permitia anexar antes da homologação. O documento não traz essa restrição (RN-11 protege os campos do lote, não as cópias anexadas), então ela foi **removida**.
 
 ### D-45 · RF-15: busca
 - **Decisão:** a busca textual procura pelo número do lote, pela NF-e, pelo MTR ou pelas observações. Os filtros são estado, material, destinatário, período da data da venda e, para Gestora e Admin, cooperativa.
@@ -143,7 +146,8 @@ Formato: **ID · requisitos envolvidos**, seguido de *Situação*, *Decisão* e 
 - **Motivo:** cumprir RF-26 sem criar estados nem transições fora da Seção 6.1.
 
 ### D-19 · RF-26: data do pagamento
-- **Decisão:** a data do pagamento é obrigatória e não pode ser futura.
+- **Decisão:** a data do pagamento é obrigatória e precisa ser uma data válida (RF-26: "Empresa registra data e valor").
+- **Revisão (27/11):** a versão anterior proibia data futura. Isso não está no documento e foi **removido**.
 
 ### D-15 · RN-02 × RN-14: comprovante após cancelamento (**CONFLITO**)
 - **Situação:** RN-02 diz que "um lote só pode estar em um comprovante". RN-14 diz que o cancelamento devolve o lote a Homologado e "o torna novamente publicável", o que permite uma nova venda e um novo comprovante para o mesmo lote.
@@ -230,3 +234,24 @@ Formato: **ID · requisitos envolvidos**, seguido de *Situação*, *Decisão* e 
 
 ### D-42 · Seção 10: API interna
 - **Decisão:** não foi criada API interna (JSON). Todas as telas são páginas HTML com formulários, então não há API a documentar.
+
+## Revisão de 27/11/2026: entrega comparada item por item com o documento
+
+### D-46 · Seção 5.2, RNF-12: campos de data
+- **Situação encontrada:** os campos de data usavam `<input type="date">`, que o navegador mostra no formato do **idioma do sistema operacional** (em um computador em inglês, mm/dd/aaaa). A Seção 5.2 exige datas em dd/mm/aaaa.
+- **Correção:** todos os campos de data viraram campos de texto em **dd/mm/aaaa** (com indicação do formato), em todos os navegadores. O servidor continua aceitando também AAAA-MM-DD.
+
+### D-47 · RNF-09: alterações sem evento de auditoria
+- **Situação encontrada:** três alterações de dados não geravam evento: a gravação dos valores padrão dos parâmetros na criação do banco, o aceite do termo dos usuários de demonstração e os materiais aceitos pelos destinatários na carga de demonstração.
+- **Correção:** as três agora geram evento na trilha (ator "sistema"). Assim, a regra "toda ação que muda dados gera evento" vale também para a inicialização e para a carga.
+
+### D-48 · RF-02: resposta 404 no lugar de 403
+- **Situação encontrada:** quando a Gestora tentava editar a própria organização (recurso reservado ao Admin), a resposta era 404 e não havia evento de auditoria.
+- **Correção:** a resposta agora é **403** com mensagem em pt-BR e evento de auditoria, como manda RF-02.
+
+### D-49 · Decisões mantidas que divergem da letra do documento (para atenção da equipe de testes)
+Estes pontos foram revistos e mantidos, porque a alternativa literal violaria outra regra:
+- **D-08 (RF-13):** o lote importado é rejeitado ao ser aberto pelo Verificador, e não no instante da submissão. A rejeição imediata exigiria uma transição que a Seção 6.1 não tem.
+- **D-15 (RN-02):** depois do cancelamento (RN-14), o mesmo lote pode ter um novo comprovante, mas só um válido por vez.
+- **D-17 (Seção 11):** nenhum lote fica parado em "Pago", porque Pago → Certificado é automático. O estado aparece só no histórico.
+- **D-18 (RF-26):** a Cooperativa não consegue confirmar um pagamento de valor diferente do total. Confirmar levaria o lote a Pago sem poder gerar comprovante, deixando-o preso para sempre.

@@ -6,7 +6,7 @@
 {% macro exportar(endpoint, titulo, extra=False) %}
 <form method="get" action="{{ url_for(endpoint) }}" class="cartao filtros">
   <h2>{{ titulo }}</h2>
-  {% if extra %}<div class="campo"><label for="de-{{ endpoint }}">Venda de</label><input id="de-{{ endpoint }}" type="date" name="de"></div><div class="campo"><label for="ate-{{ endpoint }}">até</label><input id="ate-{{ endpoint }}" type="date" name="ate"></div>{% endif %}
+  {% if extra %}<div class="campo"><label for="de-{{ endpoint }}">Venda de</label><input id="de-{{ endpoint }}" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" name="de"></div><div class="campo"><label for="ate-{{ endpoint }}">até</label><input id="ate-{{ endpoint }}" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" name="ate"></div>{% endif %}
   <div class="campo"><label for="sep-{{ endpoint }}">Separador</label><select id="sep-{{ endpoint }}" name="separador">{% for k, v in separadores.items() %}<option value="{{ k }}">{{ {'ponto-e-virgula': 'Ponto e vírgula (;)', 'virgula': 'Vírgula (,)', 'tab': 'Tabulação'}[k] }}</option>{% endfor %}</select></div>
   <button class="botao" type="submit">Baixar CSV</button>
 </form>

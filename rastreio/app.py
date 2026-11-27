@@ -85,7 +85,7 @@ def criar_app(config=None):
     # RNF-12: filtros de formatação brasileira usados nas telas.
     app.jinja_env.filters.update(
         kg=regras.formatar_kg, brl=regras.formatar_brl, data=regras.formatar_data,
-        datahora=relogio.formatar_data_hora, cnpj=regras.formatar_cnpj,
+        datahora=relogio.formatar_data_hora, cnpj=regras.formatar_cnpj, data_campo=regras.data_para_campo,
         perfil=lambda p: ROTULOS_PERFIL.get(p, p),
     )
 

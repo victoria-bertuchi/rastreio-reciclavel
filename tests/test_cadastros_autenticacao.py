@@ -213,3 +213,18 @@ def test_anonimizacao_preserva_auditoria(cen):
                        "OR depois LIKE '%emp@t.br%'")["n"] == 0
     with pytest.raises(ErroNegocio):
         autenticacao.autenticar(cen.con, "emp@t.br", SENHA)
+
+
+def test_senha_sem_politica_de_tamanho_mas_obrigatoria(cen):
+    """Revisão: o documento não define tamanho mínimo de senha; ela só precisa ser informada (DECISOES D-06)."""
+    uid = cadastros.criar_usuario(cen.con, cen.admin, "Curta", "curta@t.br", "verificador", None, "abc")
+    assert autenticacao.autenticar(cen.con, "curta@t.br", "abc")["id"] == uid
+    with pytest.raises(ErroValidacao) as e:
+        cadastros.criar_usuario(cen.con, cen.admin, "Vazia", "vazia@t.br", "verificador", None, "   ")
+    assert "senha" in e.value.erros
+
+
+def test_inicializacao_dos_parametros_gera_auditoria(cen):
+    """RNF-09: a gravação dos valores padrão da Seção 12 aparece na trilha."""
+    ev = um(cen.con, "SELECT * FROM evento_auditoria WHERE acao = 'parametro.inicializar'")
+    assert ev is not None and '"PAR-01": "30"' in ev["depois"]

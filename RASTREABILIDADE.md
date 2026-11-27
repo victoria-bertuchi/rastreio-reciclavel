@@ -2,7 +2,7 @@
 
 Legenda: ✅ **Atendido** · 🟡 **Atendido parcialmente** · ❌ **Não atendido**.
 "Teste" indica arquivo e função em `tests/`. "Decisão" remete a DECISOES.md. "Pendência" remete a PENDENCIAS.md.
-Todos os testes citados passaram na execução registrada em `docs/resultado_testes.txt` (173 aprovados, 0 falhas).
+Todos os testes citados passaram na execução registrada em `docs/resultado_testes.txt` (181 aprovados, 0 falhas).
 
 ## Regras de negócio
 
@@ -19,7 +19,7 @@ Todos os testes citados passaram na execução registrada em `docs/resultado_tes
 | RN-09 | ✅ | `comercio.py::reservar`, `expirar_reservas`; índice `ux_reserva_ativa` | `test_reserva_e_bloqueio_para_outra_empresa`, `test_expiracao_automatica`, `test_uma_reserva_ativa_por_lote_no_banco` | D-16 |
 | RN-10 | ✅ | `comercio.py::emitir_comprovante`, `AVISO_SIMULACAO`; `regras.py::situacao_meta` | `test_emissao_do_comprovante`, `test_comprovante_cobre_peso_homologado`, `test_painel_empresa_meta_e_periodo` | D-14 |
 | RN-11 | ✅ | gatilho `tg_lote_imutavel`; edição só em Rascunho | `test_lote_homologado_imutavel_no_banco`, `test_submissao_trava_edicao`, `test_clonar_rejeitado` | — |
-| RN-12 | ✅ | `servicos/acesso.py`, `regras.py::pode_ver_lote`, filtros nas listagens | `test_regras::test_pode_ver_lote`, `test_listagem_filtra_pagina_e_respeita_organizacao`, `test_web::test_acesso_negado_*`, `test_csv_utf8_separador_e_rn12` | D-12, D-25, D-33 |
+| RN-12 | ✅ | `servicos/acesso.py`, `regras.py::pode_ver_lote`, filtros nas listagens | `test_regras::test_pode_ver_lote`, `test_listagem_filtra_pagina_e_respeita_organizacao`, `test_web::test_acesso_negado_*`, `test_csv_utf8_separador_e_rn12`, `test_verificador_nao_ve_dados_comerciais_do_lote` | D-12, D-25, D-33 |
 | RN-13 | ✅ | gatilhos `tg_*_sem_delete`; `cadastros.py::anonimizar_usuario` | `test_registros_nunca_apagados`, `test_anonimizacao_preserva_auditoria` | D-24 |
 | RN-14 | ✅ | `comercio.py::cancelar_comprovante` | `test_cancelamento_pela_gestora` | D-15 |
 
@@ -28,7 +28,7 @@ Todos os testes citados passaram na execução registrada em `docs/resultado_tes
 | ID | Prior. | Situação | Código | Teste | Decisão / Pendência |
 |---|---|---|---|---|---|
 | RF-01 | Deve | ✅ | `servicos/autenticacao.py` | `test_login_*`, `test_bloqueio_apos_falhas_e_liberacao`, `test_bloqueio_respeita_parametros`, `test_web::test_login_invalido_mensagem_generica` | D-26 |
-| RF-02 | Deve | ✅ | `acesso.py`, `app.py::acesso_negado`, decorador `perfis` | `test_web::test_acesso_negado_403_em_portugues_e_auditado` (9 casos), `test_post_negado_tambem_e_auditado` | — |
+| RF-02 | Deve | ✅ | `acesso.py`, `app.py::acesso_negado`, decorador `perfis` | `test_web::test_acesso_negado_403_em_portugues_e_auditado` (9 casos), `test_post_negado_tambem_e_auditado`, `test_editar_organizacao_da_gestora_sem_permissao_da_403_auditado` | D-48 |
 | RF-03 | Deve | ✅ | `cadastros.py::criar_organizacao`, `alterar_status_cooperativa` | `test_cooperativa_nasce_pendente_e_cnpj_validado`, `test_so_gestora_altera_status`, `test_cnpj_unico_tambem_no_banco` | D-04 |
 | RF-04 | Deve | ✅ | idem | `test_empresa_mesmas_validacoes_de_cnpj` | D-04 |
 | RF-05 | Deve | ✅ | `lotes.py::validar_dados_lote` | `test_destinatario_deve_aceitar_material`, `test_destinatario_exige_materiais` | D-05 |
@@ -42,7 +42,7 @@ Todos os testes citados passaram na execução registrada em `docs/resultado_tes
 | RF-13 | Deve | 🟡 | `verificacao.py::abrir` | `test_origem_importada_rejeitada_automaticamente` | **D-08 (conflito com RN-06):** a rejeição ocorre ao abrir a verificação, não no instante da submissão |
 | RF-14 | Deveria | ✅ | `servicos/importacao.py` | `test_importacao_csv_linha_a_linha`, `test_importacao_cabecalho_invalido_e_modelo`, `test_web::test_importacao_csv_pela_tela` | D-37 |
 | RF-15 | Deve | ✅ | `lotes.py::listar` | `test_listagem_filtra_pagina_e_respeita_organizacao`, `test_demo_desempenho::test_desempenho_*` | D-45; Pendência §1 (RNF-01) |
-| RF-16 | Poderia | ✅ | `lotes.py::anexar`, `validar_anexo` | `test_anexos`, `test_web::test_upload_anexo_pela_tela` | D-32 |
+| RF-16 | Poderia | ✅ | `lotes.py::anexar`, `validar_anexo` | `test_anexos`, `test_anexo_permitido_em_qualquer_estado`, `test_web::test_upload_anexo_pela_tela` | D-32 |
 | RF-17 | Deveria | ✅ | `lotes.py::clonar_rejeitado` | `test_clonar_rejeitado`, `test_web::test_clonar_e_editar_pela_tela` | — |
 | RF-18 | Deve | ✅ | `verificacao.py::fila` | `test_fila_ordenada_por_submissao` | D-12 |
 | RF-19 | Deve | ✅ | `verificacao.py::abrir` | `test_abrir_registra_quem_abriu_e_bloqueia_outro` | D-13 |
@@ -83,10 +83,10 @@ Todos os testes citados passaram na execução registrada em `docs/resultado_tes
 | RNF-06 | 🟡 | `docs/resultado_navegador.txt` (somente Chrome) | Firefox não testado (Pendência §1) |
 | RNF-07 | 🟡 | README (3 comandos) | Testado só no Linux (Pendência §1) |
 | RNF-08 | ✅ | camadas `dominio/`, `servicos/`, `web/`; cobertura de 99% em `dominio/regras.py` e 93% no total | Cobertura medida por arquivo (Pendência §1) |
-| RNF-09 | ✅ | `auditoria.registrar` em todos os serviços que alteram dados; `test_toda_acao_gera_evento_com_antes_e_depois` | — |
+| RNF-09 | ✅ | `auditoria.registrar` em todos os serviços que alteram dados, inclusive inicialização e carga; `test_toda_acao_gera_evento_com_antes_e_depois`, `test_inicializacao_dos_parametros_gera_auditoria`, `test_carga_demo_audita_todas_as_alteracoes` | D-47 |
 | RNF-10 | ✅ | só nome e e-mail em `usuario`; trilha sem dados pessoais (D-24); `test_anonimizacao_preserva_auditoria` | — |
 | RNF-11 | ✅ | `app.py::erro_geral` e log em `instancia/logs/erros.log`; `test_erro_inesperado_vai_para_o_log_sem_detalhes_ao_usuario` | — |
-| RNF-12 | ✅ | `regras.py::formatar_*`, `ler_data_br`, `kg_para_gramas`; `test_formatacao_brasileira`, `test_kg_para_gramas` | D-29 |
+| RNF-12 | ✅ | `regras.py::formatar_*`, `ler_data_br`, `data_para_campo`, `kg_para_gramas`; `test_formatacao_brasileira`, `test_kg_para_gramas`, `test_web::test_campos_de_data_em_formato_brasileiro` | D-29, D-46 |
 
 ## Resumo
 

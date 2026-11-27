@@ -9,8 +9,8 @@
   <div class="campo"><label for="f-material">Material</label><select id="f-material" name="material_id"><option value="">Todos</option>{% for m in materiais %}<option value="{{ m.id }}" {% if filtros.material_id == m.id|string %}selected{% endif %}>{{ m.nome }}</option>{% endfor %}</select></div>
   <div class="campo"><label for="f-dest">Destinatário</label><select id="f-dest" name="destinatario_id"><option value="">Todos</option>{% for d in destinatarios %}<option value="{{ d.id }}" {% if filtros.destinatario_id == d.id|string %}selected{% endif %}>{{ d.razao_social }}</option>{% endfor %}</select></div>
   {% if usuario.perfil != 'operador' %}<div class="campo"><label for="f-coop">Cooperativa</label><select id="f-coop" name="cooperativa_id"><option value="">Todas</option>{% for c in cooperativas %}<option value="{{ c.id }}" {% if filtros.cooperativa_id == c.id|string %}selected{% endif %}>{{ c.razao_social }}</option>{% endfor %}</select></div>{% endif %}
-  <div class="campo"><label for="f-de">Venda de</label><input id="f-de" type="date" name="de" value="{{ filtros.de or '' }}"></div>
-  <div class="campo"><label for="f-ate">até</label><input id="f-ate" type="date" name="ate" value="{{ filtros.ate or '' }}"></div>
+  <div class="campo"><label for="f-de">Venda de</label><input id="f-de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" name="de" value="{{ filtros.de|data_campo }}"></div>
+  <div class="campo"><label for="f-ate">até</label><input id="f-ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" name="ate" value="{{ filtros.ate|data_campo }}"></div>
   <div class="campo"><label for="f-busca">Buscar (nº, NF-e, MTR, observações)</label><input id="f-busca" name="busca" value="{{ filtros.busca or '' }}"></div>
   <button class="botao secundario" type="submit">Filtrar</button>
 </form>

@@ -252,8 +252,6 @@ def informar_pagamento(con, usuario, reserva_id, data_pagamento, valor, justific
         if reserva["estado"] != "aceita":
             raise ErroNegocio("O pagamento só pode ser informado depois que a cooperativa aceitar a reserva.")
         data = regras.ler_data_br(data_pagamento, "a data do pagamento")
-        if data > relogio.hoje_local():
-            raise ErroNegocio("A data do pagamento não pode ser futura.", campo="data_pagamento")
         valor_c = regras.reais_para_centavos(valor, "o valor pago")
         confere = regras.validar_justificativa_pagamento(valor_c, reserva["valor_total_centavos"], justificativa)
         agora = relogio.agora_iso()

@@ -343,3 +343,11 @@ def test_registros_nunca_apagados(cen):
         with pytest.raises(sqlite3.IntegrityError):
             with transacao(cen.con):
                 cen.con.execute(sql, params)
+
+
+def test_anexo_permitido_em_qualquer_estado(cen, tmp_path):
+    """Revisão: o documento não restringe anexos por estado (RF-16); a restrição anterior foi removida."""
+    lid, _, _ = cen.lote_certificado()
+    assert lotes.anexar(cen.con, cen.operador, lid, "mtr", "mtr.png", b"\x89PNG\r\n\x1a\n" + b"0", str(tmp_path))
+    with pytest.raises(AcessoNegado):
+        lotes.anexar(cen.con, cen.operador_b, lid, "mtr", "mtr.png", b"\x89PNG\r\n\x1a\n", str(tmp_path))

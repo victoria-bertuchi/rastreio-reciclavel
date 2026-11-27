@@ -298,7 +298,7 @@ def listar(con, usuario, filtros=None, pagina=1, por_pagina=None):
             params += [int(termo) if len(termo) < 12 else -1, f"%{termo}%", f"%{termo}%"]
         else:
             where.append("(l.mtr LIKE ? OR l.observacoes LIKE ?)")
-            params += [f"%{termo.upper()}%", f"%{termo}%"]
+            params += [f"%{termo}%", f"%{termo}%"]
     sql_where = (" WHERE " + " AND ".join(where)) if where else ""
     total = um(con, "SELECT COUNT(*) AS n FROM lote l" + sql_where, params)["n"]
     pagina = max(1, int(pagina or 1))
@@ -343,8 +343,6 @@ def anexar(con, usuario, lote_id, tipo, nome, conteudo, pasta):
     lote = _lote_da_cooperativa(con, usuario, lote_id)
     if tipo not in ("nfe", "mtr"):
         raise ErroNegocio("Tipo de anexo inválido.", campo="tipo")
-    if lote["estado"] in regras.ESTADOS_IMUTAVEIS or lote["estado"] == regras.REJEITADO:
-        raise ErroNegocio("Anexos só podem ser incluídos antes da homologação do lote.")
     mime = validar_anexo(con, nome, conteudo)
     os.makedirs(pasta, exist_ok=True)
     arquivo = f"{lote_id}-{tipo}-{secrets.token_hex(8)}{os.path.splitext(nome)[1].lower()}"

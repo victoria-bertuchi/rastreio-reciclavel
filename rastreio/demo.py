@@ -108,15 +108,22 @@ def carregar(con, hoje=None, saida=print):
                 con.execute("INSERT OR IGNORE INTO destinatario_material VALUES (?, ?)", (ids["dest1"], mat[m]))
             for m in ("Papel/papelão", "Vidro", "Alumínio", "Aço"):
                 con.execute("INSERT OR IGNORE INTO destinatario_material VALUES (?, ?)", (ids["dest2"], mat[m]))
+            # RNF-09: os materiais aceitos pelos destinatários também ficam na trilha.
+            for dest in ("dest1", "dest2"):
+                auditoria.registrar(con, None, "demo.destinatario_materiais", "organizacao", ids[dest], None,
+                                    {"materiais_aceitos": [r["material_id"] for r in con.execute(
+                                        "SELECT material_id FROM destinatario_material WHERE destinatario_id = ? "
+                                        "ORDER BY 1", (ids[dest],))]})
 
         usuarios = {}
         for email, nome, perfil, org in USUARIOS:
             existente = um(con, "SELECT id FROM usuario WHERE email = ?", (email,))
             uid = existente["id"] if existente else cadastros.criar_usuario(
                 con, None, nome, email, perfil, ids.get(org), SENHA_DEMO, _sem_controle=True)
-            with transacao(con):
-                con.execute("UPDATE usuario SET aceite_termo_em = COALESCE(aceite_termo_em, ?) WHERE id = ?",
-                            (relogio.agora_iso(), uid))
+            usuario_demo = autenticacao.carregar_usuario(con, uid)
+            if not usuario_demo["aceite_termo_em"]:
+                # RF-41 / RNF-09: o aceite do termo dos usuários de demonstração passa pelo serviço (gera auditoria).
+                autenticacao.aceitar_termo(con, usuario_demo)
             usuarios[perfil if perfil not in ("operador", "empresa") else org] = autenticacao.carregar_usuario(con, uid)
         gestora = usuarios["gestora"]
         # Credenciamento: 2 cooperativas ativas, 1 pendente (Seção 11)

@@ -86,11 +86,12 @@ def test_nfe_44_digitos_e_mtr():
     for invalida in ["1" * 43, "1" * 45, "a" * 44, ""]:
         with pytest.raises(ErroNegocio):
             regras.validar_nfe(invalida)
-    assert regras.validar_mtr(" mtr-1 ") == "MTR-1"
-    with pytest.raises(ErroNegocio):
-        regras.validar_mtr("")
-    with pytest.raises(ErroNegocio):
-        regras.validar_mtr("x" * 31)
+    # MTR: o documento não define formato; só é obrigatório (DECISOES D-05b, revisão).
+    assert regras.validar_mtr(" mtr 1/2026 ") == "mtr 1/2026"
+    assert regras.validar_mtr("x" * 100) == "x" * 100
+    for invalido in ("", "   ", None, "x" * 101):
+        with pytest.raises(ErroNegocio):
+            regras.validar_mtr(invalido)
 
 
 # ------------------------------------------------------------------ RN-03

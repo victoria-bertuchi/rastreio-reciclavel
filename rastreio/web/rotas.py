@@ -175,8 +175,9 @@ def organizacao_nova():
 @perfis("gestora", "admin")
 def organizacao_editar(org_id):
     org = cadastros.obter_organizacao(con(), org_id)
-    if org["tipo"] == "gestora" and usuario()["perfil"] != "admin":
-        abort(404)
+    if org["tipo"] == "gestora":
+        # RF-02: a organização da Gestora só é editada pelo Admin; outro perfil recebe 403 auditado.
+        exigir_perfil(con(), usuario(), "admin", recurso=request.path)
     if request.method == "POST":
         sel = request.form.getlist("materiais")
         try:
@@ -380,6 +381,10 @@ def lote_detalhe(lote_id):
     reservas = todos(c, "SELECT r.*, e.razao_social AS empresa_nome FROM reserva r JOIN organizacao e ON "
                         "e.id = r.empresa_id WHERE r.lote_id = ? ORDER BY r.id DESC", (lote_id,))
     comprovantes = todos(c, "SELECT * FROM comprovante WHERE lote_id = ? ORDER BY emitido_em DESC", (lote_id,))
+    if usuario()["perfil"] == "verificador":
+        # RN-12 / DECISOES D-12: o Verificador vê o lote para verificá-lo, mas não os dados comerciais
+        # (reservas, empresas compradoras, valores e comprovantes), que pertencem a outras organizações.
+        reservas, comprovantes = [], []
     origem = um(c, "SELECT id, motivo_rejeicao FROM lote WHERE id = ?", (lote["lote_origem_id"],)) \
         if lote["lote_origem_id"] else None
     historico, _ = auditoria.listar(c, entidade="lote", entidade_id=lote_id, por_pagina=100)

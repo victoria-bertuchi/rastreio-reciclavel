@@ -22,7 +22,7 @@
   {% if usuario.perfil == 'empresa' and r.estado == 'aceita' %}
   <form method="post" action="{{ url_for('web.reserva_pagamento', rid=r.id) }}" class="subcartao" novalidate>{{ csrf_campo() }}
     <h3>Informar pagamento (simulado)</h3>
-    <div class="campo"><label for="d-{{ r.id }}">Data do pagamento</label><input id="d-{{ r.id }}" type="date" name="data_pagamento" max="{{ hoje }}" value="{{ hoje }}" required></div>
+    <div class="campo"><label for="d-{{ r.id }}">Data do pagamento</label><input id="d-{{ r.id }}" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" name="data_pagamento" value="{{ hoje|data_campo }}" required></div>
     <div class="campo"><label for="v-{{ r.id }}">Valor pago (R$)</label><input id="v-{{ r.id }}" name="valor" inputmode="decimal" value="{{ (r.valor_total_centavos|brl).replace('R$ ', '') }}" required></div>
     <div class="campo"><label for="j-{{ r.id }}">Justificativa (obrigatória se o valor for diferente do total)</label><textarea id="j-{{ r.id }}" name="justificativa" rows="2"></textarea></div>
     <button class="botao" type="submit">Informar pagamento</button></form>

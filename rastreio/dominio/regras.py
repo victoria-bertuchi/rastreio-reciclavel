@@ -165,6 +165,14 @@ def formatar_data(iso):
 
 
 # RNF-12 / Seção 5.2: datas no formato dd/mm/aaaa.
+def data_para_campo(valor):
+    """Seção 5.2 / RNF-12: valor de campo de data sempre em dd/mm/aaaa (aceita AAAA-MM-DD ou dd/mm/aaaa)."""
+    if not valor:
+        return ""
+    s = str(valor).strip()
+    return formatar_data(s) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s) else s
+
+
 def ler_data_br(texto, nome_campo="a data"):
     """Aceita dd/mm/aaaa ou AAAA-MM-DD (campo <input type=date>)."""
     if not texto or not str(texto).strip():
@@ -194,10 +202,11 @@ def validar_nfe(nfe):
 
 # RF-09: formato do MTR não definido no documento; adotado 1 a 30 caracteres (DECISOES D-05b).
 def validar_mtr(mtr):
-    m = (mtr or "").strip().upper()
-    if not re.fullmatch(r"[A-Z0-9\-/.]{1,30}", m):
-        raise ErroNegocio("O número do MTR deve ter de 1 a 30 caracteres (letras, números, '-', '/' ou '.').",
-                          campo="mtr")
+    m = (mtr or "").strip()
+    if not m:
+        raise ErroNegocio("Informe o número do MTR.", campo="mtr")
+    if len(m) > 100:  # limite técnico de armazenamento, não regra de negócio (DECISOES D-05b)
+        raise ErroNegocio("O número do MTR deve ter no máximo 100 caracteres.", campo="mtr")
     return m
 
 
