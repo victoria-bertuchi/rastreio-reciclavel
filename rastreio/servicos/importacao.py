@@ -6,12 +6,14 @@ from ..db import um
 from ..dominio.erros import ErroNegocio, ErroValidacao
 from . import lotes
 
+# RF-14: colunas do modelo de CSV (DECISOES D-37).
 COLUNAS = ["data_venda", "material", "peso_bruto_kg", "rejeito_kg", "destinatario_cnpj", "nfe", "mtr", "origem",
            "observacoes"]
 EXEMPLO = ["15/03/2026", "Plástico PET", "1250,500", "100,000", "12345678000195",
            "41260312345678000195550010000012341000012345", "MTR-2026-000123", "nacional", "Exemplo de linha"]
 
 
+# RF-14: "Modelo de CSV disponível para download".
 def modelo_csv():
     saida = io.StringIO()
     w = csv.writer(saida, delimiter=";", lineterminator="\r\n")
@@ -20,6 +22,7 @@ def modelo_csv():
     return "﻿" + saida.getvalue()
 
 
+# RF-14: validação linha a linha; relatório de erros com número da linha; linhas válidas viram rascunhos.
 def importar(con, usuario, conteudo_bytes):
     """Retorna {'criados': [ids], 'erros': [(linha, mensagem)]}. Linha 1 é o cabeçalho."""
     try:

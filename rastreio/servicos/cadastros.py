@@ -31,12 +31,14 @@ def _validar_email(email, erros, campo="email", obrigatorio=True):
 # ---------------------------------------------------------------------------
 # Organizações
 # ---------------------------------------------------------------------------
+# RF-03 / RF-04 / RF-05: validações comuns do cadastro de organizações.
 def _validar_organizacao(con, dados, tipo, id_atual=None):
     erros = {}
     razao = (dados.get("razao_social") or "").strip()
     if len(razao) < 3:
         erros["razao_social"] = "Informe a razão social (mínimo de 3 caracteres)."
     cnpj = regras.somente_digitos(dados.get("cnpj"))
+    # RF-03 / RF-04: CNPJ com dígitos verificadores válidos; duplicado é recusado (também por UNIQUE no banco).
     if not regras.cnpj_valido(cnpj):
         erros["cnpj"] = "CNPJ inválido: confira os 14 dígitos e os dígitos verificadores."
     else:
@@ -63,12 +65,14 @@ def _validar_organizacao(con, dados, tipo, id_atual=None):
             "uf": uf or None, "setor": setor or None}
 
 
+# RF-03 / RF-04 / RF-05: cadastro de Cooperativa, Empresa e Destinatário (DECISOES D-04).
 def criar_organizacao(con, usuario, tipo, dados, materiais_aceitos=None):
     """Cooperativas nascem com status 'pendente' (credenciamento pela Gestora, RF-03)."""
     exigir_perfil(con, usuario, "gestora", "admin", recurso="organizacao.criar")
     if tipo not in ("cooperativa", "empresa", "destinatario"):
         raise ErroNegocio("Tipo de organização inválido.")
     valores = _validar_organizacao(con, dados, tipo)
+    # RF-05: o destinatário precisa ter materiais aceitos.
     if tipo == "destinatario" and not materiais_aceitos:
         raise ErroValidacao({"materiais": "Selecione ao menos um material aceito pelo destinatário."})
     valores.update(tipo=tipo, status="pendente" if tipo == "cooperativa" else "ativo",
@@ -110,6 +114,7 @@ def editar_organizacao(con, usuario, org_id, dados, materiais_aceitos=None):
         auditoria.registrar(con, usuario["id"], "organizacao.editar", "organizacao", org_id, antes, valores)
 
 
+# RF-03 / Seção 5.1: credenciamento; só a Gestora altera o status (pendente, ativo, suspenso).
 def alterar_status_cooperativa(con, usuario, org_id, status):
     """RF-03: só a Gestora altera o status da Cooperativa."""
     exigir_perfil(con, usuario, "gestora", recurso="organizacao.status")
@@ -160,6 +165,7 @@ def listar_materiais(con, somente_ativos=False):
     return todos(con, sql)
 
 
+# RF-06: catálogo de materiais editável pelo Admin.
 def salvar_material(con, usuario, nome, grupo, material_id=None):
     exigir_perfil(con, usuario, "admin", recurso="material.salvar")
     nome, grupo = (nome or "").strip(), (grupo or "").strip()
@@ -189,6 +195,7 @@ def salvar_material(con, usuario, nome, grupo, material_id=None):
     return material_id
 
 
+# RF-06: inativar não apaga; o histórico dos lotes é mantido.
 def alterar_ativo_material(con, usuario, material_id, ativo):
     """Material inativo não aparece em novos lotes e mantém o histórico (não é excluído)."""
     exigir_perfil(con, usuario, "admin", recurso="material.ativo")
@@ -212,6 +219,7 @@ def listar_usuarios(con):
                       "LEFT JOIN organizacao o ON o.id = u.organizacao_id ORDER BY u.perfil, u.nome")
 
 
+# RF-07: o Admin cria usuários. Seção 4: um perfil e uma organização por usuário. RNF-10: só nome e e-mail.
 def criar_usuario(con, usuario, nome, email, perfil, organizacao_id, senha, _sem_controle=False):
     if not _sem_controle:
         exigir_perfil(con, usuario, "admin", recurso="usuario.criar")
@@ -257,11 +265,13 @@ def _obter_usuario(con, usuario_id):
     return alvo
 
 
+# RF-07: desativar/reativar usuário.
 def alterar_ativo_usuario(con, usuario, usuario_id, ativo):
     """RF-07: usuário desativado não entra; não é possível desativar o último Admin."""
     exigir_perfil(con, usuario, "admin", recurso="usuario.ativo")
     with transacao(con):
         alvo = _obter_usuario(con, usuario_id)
+        # RF-07: "Não é possível desativar o último Admin".
         if not ativo and alvo["perfil"] == "admin" and alvo["ativo"]:
             n = um(con, "SELECT COUNT(*) AS n FROM usuario WHERE perfil = 'admin' AND ativo = 1")["n"]
             if n <= 1:
@@ -271,6 +281,7 @@ def alterar_ativo_usuario(con, usuario, usuario_id, ativo):
                             {"ativo": alvo["ativo"]}, {"ativo": 1 if ativo else 0})
 
 
+# RF-07: redefinição de senha pelo Admin.
 def redefinir_senha(con, usuario, usuario_id, nova_senha=None):
     """RF-07: o Admin redefine a senha. Sem senha informada, gera uma temporária e a devolve."""
     exigir_perfil(con, usuario, "admin", recurso="usuario.senha")
@@ -286,6 +297,7 @@ def redefinir_senha(con, usuario, usuario_id, nova_senha=None):
     return senha
 
 
+# RF-42 / RN-13: anonimização a pedido do titular; a auditoria é preservada.
 def anonimizar_usuario(con, usuario, usuario_id):
     """RF-42: nome e e-mail substituídos; trilha de auditoria preservada (RN-13)."""
     exigir_perfil(con, usuario, "admin", recurso="usuario.anonimizar")
@@ -307,6 +319,7 @@ def anonimizar_usuario(con, usuario, usuario_id):
 # ---------------------------------------------------------------------------
 # Metas (RF-08)
 # ---------------------------------------------------------------------------
+# RN-12: a Empresa vê só as próprias metas; Gestora e Admin veem todas.
 def listar_metas(con, usuario, empresa_id=None):
     if usuario["perfil"] == "empresa":
         empresa_id = usuario["organizacao_id"]
@@ -319,6 +332,7 @@ def listar_metas(con, usuario, empresa_id=None):
     return todos(con, sql + " ORDER BY o.razao_social, m.ano DESC, mat.nome")
 
 
+# RF-08: uma meta por empresa, material e ano; massa-alvo maior que zero (DECISOES D-20).
 def definir_meta(con, usuario, ano, material_id, massa_alvo_kg, meta_id=None):
     """Uma meta por empresa, material e ano; valor maior que zero. A Empresa define as próprias metas."""
     exigir_perfil(con, usuario, "empresa", recurso="meta.definir")

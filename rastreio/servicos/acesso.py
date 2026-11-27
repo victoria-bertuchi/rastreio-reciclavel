@@ -11,6 +11,7 @@ ROTULOS_PERFIL = {
 }
 
 
+# RF-02: acesso negado gera evento de auditoria e erro 403 em pt-BR.
 def negar(con, usuario, recurso, mensagem=None):
     """Registra o evento de auditoria do acesso negado e lança AcessoNegado (HTTP 403)."""
     erro = AcessoNegado(mensagem or "Você não tem permissão para acessar este recurso.")
@@ -22,11 +23,13 @@ def negar(con, usuario, recurso, mensagem=None):
     raise erro
 
 
+# RF-02 / Seção 4: controle de acesso por perfil.
 def exigir_perfil(con, usuario, *perfis, recurso=None):
     if usuario is None or usuario["perfil"] not in perfis:
         negar(con, usuario, recurso or "perfil:" + "|".join(perfis))
 
 
+# RN-12: Gestora e Admin têm visão global; os demais, só a própria organização.
 def exigir_organizacao(con, usuario, organizacao_id, recurso):
     """RN-12: o usuário só acessa dados da própria organização."""
     if usuario["perfil"] in ("gestora", "admin"):

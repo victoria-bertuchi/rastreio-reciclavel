@@ -1,6 +1,7 @@
 """Exceções de domínio. As mensagens são exibidas ao usuário e devem dizer o que corrigir (RNF-05)."""
 
 
+# RNF-05: mensagens em pt-BR que dizem o que corrigir; RNF-11: sem detalhes técnicos ao usuário.
 class ErroNegocio(Exception):
     """Violação de regra de negócio ou de validação. `campo` indica o campo a corrigir, quando houver."""
 
@@ -19,6 +20,7 @@ class ErroValidacao(ErroNegocio):
         super().__init__("; ".join(self.erros.values()))
 
 
+# RF-02: convertida em resposta HTTP 403 com mensagem em pt-BR (ver app.py::acesso_negado).
 class AcessoNegado(Exception):
     """Acesso a recurso não permitido (RF-02, HTTP 403)."""
 

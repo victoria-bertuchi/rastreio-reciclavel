@@ -15,9 +15,11 @@ from .servicos import autenticacao, cadastros, comercio, lotes, parametros, veri
 MARCADOR = "carga_demo"
 SENHA_DEMO = "Demo@2026"
 
+# RF-06 / Seção 11: catálogo completo de materiais.
 MATERIAIS = [("Papel/papelão", "Papel"), ("Plástico PET", "Plástico"), ("PEAD", "Plástico"), ("PP", "Plástico"),
              ("Filme plástico", "Plástico"), ("Vidro", "Vidro"), ("Alumínio", "Metal"), ("Aço", "Metal")]
 
+# Seção 11: 1 Admin, 1 Gestora, 1 Verificador, operadores das 3 cooperativas e usuários das 2 empresas (fictícios).
 USUARIOS = [
     # email, nome, perfil, chave da organização
     ("admin@rastreio.demo", "Ana Admin (fictícia)", "admin", None),
@@ -49,10 +51,12 @@ class _Relogio:
         relogio.liberar()
 
 
+# RF-43: pode ser rodada de novo sem duplicar (marcador no banco).
 def ja_carregada(con):
     return um(con, "SELECT 1 FROM parametro WHERE chave = ?", (MARCADOR,)) is not None
 
 
+# RF-43: carga dos dados de demonstração da Seção 11 usando os próprios serviços do sistema.
 def carregar(con, hoje=None, saida=print):
     if ja_carregada(con):
         saida("Dados de demonstração já carregados. Nada foi duplicado.")
@@ -116,6 +120,7 @@ def carregar(con, hoje=None, saida=print):
             usuarios[perfil if perfil not in ("operador", "empresa") else org] = autenticacao.carregar_usuario(con, uid)
         gestora = usuarios["gestora"]
         # Credenciamento: 2 cooperativas ativas, 1 pendente (Seção 11)
+        # Seção 11: 2 cooperativas ativas e 1 pendente, todas no Paraná.
         cadastros.alterar_status_cooperativa(con, gestora, ids["coop1"], "ativo")
         cadastros.alterar_status_cooperativa(con, gestora, ids["coop2"], "ativo")
 
@@ -126,6 +131,7 @@ def carregar(con, hoje=None, saida=print):
     ano = hoje.year
     # Metas do ano corrente
     with _Relogio(_dt(dia(59), 9)):
+        # Seção 11: metas para o ano corrente.
         for emp, metas in (("emp1", [("Plástico PET", "5.000"), ("Alumínio", "800"), ("Vidro", "3.000")]),
                            ("emp2", [("Papel/papelão", "6.000"), ("PEAD", "2.500")])):
             for nome, kg in metas:
@@ -179,6 +185,7 @@ def carregar(con, hoje=None, saida=print):
         return rid, None
 
     # 1-3: Rascunhos (incluindo os casos de borda de rejeito e de NF-e repetida)
+    # Seção 11: pelo menos 15 lotes cobrindo todos os estados da Seção 6.1, mais os casos de borda obrigatórios.
     novo_lote("coop1", 3, "Plástico PET", "850,000", "40,000", "dest1", obs="Rascunho comum em edição.")
     novo_lote("coop1", 4, "Papel/papelão", "1.000,000", "400,000", "dest2",
               obs="CASO DE BORDA: rejeito de 40% (acima de PAR-01 = 30%). A submissão é bloqueada.")
@@ -230,6 +237,7 @@ def carregar(con, hoje=None, saida=print):
     verificar(l_exp, 16, peso="665,000")
     publicar("coop1", l_exp, 15, "1,75")
     horas = parametros.obter(con, "PAR-03")
+    # Seção 11 (caso de borda): reserva prestes a expirar (cerca de 30 minutos restantes).
     with _Relogio(agora_real - timedelta(hours=horas) + timedelta(minutes=30)):
         comercio.reservar(con, u("emp2"), l_exp)
     # 13: Reservado, aceito e com pagamento informado aguardando confirmação (próximo passo: Pago -> Certificado)

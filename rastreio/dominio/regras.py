@@ -12,6 +12,7 @@ from .erros import ErroNegocio
 # ---------------------------------------------------------------------------
 # Estados do lote e máquina de estados (Seção 6.1 / RN-06)
 # ---------------------------------------------------------------------------
+# RN-06 / Seção 6.1: nomes dos nove estados do ciclo de vida do lote.
 RASCUNHO = "Rascunho"
 SUBMETIDO = "Submetido"
 EM_VERIFICACAO = "Em verificação"
@@ -26,6 +27,8 @@ ESTADOS = [RASCUNHO, SUBMETIDO, EM_VERIFICACAO, HOMOLOGADO, REJEITADO,
            PUBLICADO, RESERVADO, PAGO, CERTIFICADO]
 
 # Atores que podem executar cada transição. "sistema" = ação automática.
+# RN-06: tabela fechada de transições. Qualquer par (de, para) fora desta tabela é proibido.
+# Cada transição lista quem pode executá-la, exatamente como na coluna "Quem / quando" da Seção 6.1.
 TRANSICOES = {
     (RASCUNHO, SUBMETIDO): {"cooperativa"},
     (SUBMETIDO, EM_VERIFICACAO): {"verificador"},
@@ -35,12 +38,15 @@ TRANSICOES = {
     (PUBLICADO, RESERVADO): {"empresa"},
     (RESERVADO, PUBLICADO): {"cooperativa", "sistema"},
     (RESERVADO, PAGO): {"cooperativa"},
+    # Pago -> Certificado é automático: o sistema faz logo após a confirmação (RF-27).
     (PAGO, CERTIFICADO): {"sistema"},
+    # RN-14: cancelamento do comprovante pela Gestora devolve o lote a Homologado.
     (CERTIFICADO, HOMOLOGADO): {"gestora"},
     # Nota da Seção 6.1: lote Publicado pode ser despublicado pela Cooperativa.
     (PUBLICADO, HOMOLOGADO): {"cooperativa"},
 }
 
+# Seção 6.1: "Rejeitado é estado final" (não aparece como origem em TRANSICOES).
 ESTADOS_FINAIS = {REJEITADO}
 # RN-11: a partir de Homologado (exceto Rejeitado, que nunca passa por Homologado)
 ESTADOS_IMUTAVEIS = {HOMOLOGADO, PUBLICADO, RESERVADO, PAGO, CERTIFICADO}
@@ -50,6 +56,7 @@ def transicao_permitida(de, para, ator):
     return ator in TRANSICOES.get((de, para), set())
 
 
+# RN-06: usado por toda mudança de estado do sistema (ver servicos/lotes.py::mudar_estado).
 def validar_transicao(de, para, ator):
     """RN-06: nenhuma transição fora da Seção 6.1 é permitida."""
     if (de, para) not in TRANSICOES:
@@ -74,6 +81,7 @@ def _dv_cnpj(base):
     return "0" if resto < 2 else str(11 - resto)
 
 
+# RF-03 / RF-04: CNPJ com dígitos verificadores válidos (algoritmo módulo 11).
 def cnpj_valido(cnpj):
     numeros = somente_digitos(cnpj)
     if len(numeros) != 14 or numeros == numeros[0] * 14:
@@ -99,6 +107,7 @@ def formatar_cnpj(cnpj):
 # ---------------------------------------------------------------------------
 # Conversões de número no padrão brasileiro (RNF-12)
 # ---------------------------------------------------------------------------
+# RNF-12: leitura de números no padrão brasileiro (vírgula decimal, ponto de milhar).
 def _decimal_br(texto, nome_campo):
     if texto is None or str(texto).strip() == "":
         raise ErroNegocio(f"Informe {nome_campo}.", campo=nome_campo)
@@ -130,6 +139,7 @@ def reais_para_centavos(texto, nome_campo="o valor"):
     return int((valor * 100).to_integral_value())
 
 
+# RNF-12: exibição no padrão brasileiro (1.234,567 kg; R$ 1.234,56; dd/mm/aaaa).
 def formatar_kg(gramas):
     if gramas is None:
         return "—"
@@ -154,6 +164,7 @@ def formatar_data(iso):
     return f"{d}/{m}/{a}"
 
 
+# RNF-12 / Seção 5.2: datas no formato dd/mm/aaaa.
 def ler_data_br(texto, nome_campo="a data"):
     """Aceita dd/mm/aaaa ou AAAA-MM-DD (campo <input type=date>)."""
     if not texto or not str(texto).strip():
@@ -173,6 +184,7 @@ def ler_data_br(texto, nome_campo="a data"):
 # ---------------------------------------------------------------------------
 # Lote: validações de cadastro (RF-09), peso (RN-04), unicidade (RN-02)
 # ---------------------------------------------------------------------------
+# RF-09 / RN-02: NF-e com 44 dígitos numéricos (DECISOES D-05b).
 def validar_nfe(nfe):
     n = somente_digitos(nfe)
     if len(n) != 44 or n != (nfe or "").strip().replace(" ", ""):
@@ -180,6 +192,7 @@ def validar_nfe(nfe):
     return n
 
 
+# RF-09: formato do MTR não definido no documento; adotado 1 a 30 caracteres (DECISOES D-05b).
 def validar_mtr(mtr):
     m = (mtr or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9\-/.]{1,30}", m):
@@ -188,11 +201,13 @@ def validar_mtr(mtr):
     return m
 
 
+# RF-09: "Data da venda não pode ser futura".
 def validar_data_venda(data_venda, hoje):
     if data_venda > hoje:
         raise ErroNegocio("A data da venda não pode ser futura.", campo="data_venda")
 
 
+# RN-04 / RF-10: cálculo do peso líquido.
 def peso_liquido(peso_bruto_g, rejeito_g):
     """RN-04: peso líquido = peso bruto − rejeito."""
     return peso_bruto_g - rejeito_g
@@ -207,6 +222,7 @@ def validar_pesos(peso_bruto_g, rejeito_g):
         raise ErroNegocio("O rejeito não pode ser maior que o peso bruto.", campo="rejeito")
 
 
+# RN-04 / RF-10: rejeito acima de PAR-01 % bloqueia a submissão (limite inclusivo, DECISOES D-06b).
 def rejeito_excede_limite(peso_bruto_g, rejeito_g, par01_percentual):
     """RN-04: True se o rejeito passar de PAR-01 % do peso bruto (exatamente PAR-01 % é aceito)."""
     return Decimal(rejeito_g) * 100 > Decimal(str(par01_percentual)) * Decimal(peso_bruto_g)
@@ -221,6 +237,7 @@ def validar_rejeito_para_submissao(peso_bruto_g, rejeito_g, par01_percentual):
             campo="rejeito", regra="RN-04")
 
 
+# RN-03 / RF-13: origem importada é inelegível.
 def origem_inelegivel(origem):
     """RN-03: lote de origem importada é inelegível."""
     return origem == "importada"
@@ -229,12 +246,14 @@ def origem_inelegivel(origem):
 # ---------------------------------------------------------------------------
 # Verificação (RN-05)
 # ---------------------------------------------------------------------------
+# RN-05: divergência entre peso confirmado e declarado acima de PAR-02 %.
 def divergencia_excede(peso_declarado_g, peso_confirmado_g, par02_percentual):
     """True se |confirmado − declarado| / declarado > PAR-02 %."""
     return (Decimal(abs(peso_confirmado_g - peso_declarado_g)) * 100
             > Decimal(str(par02_percentual)) * Decimal(peso_declarado_g))
 
 
+# RN-05 / RF-20: escolhe o peso líquido homologado (DECISOES D-10 e D-11).
 def peso_para_homologar(peso_declarado_g, peso_confirmado_g, par02_percentual, justificativa):
     """RN-05. Retorna o peso líquido homologado.
 
@@ -256,6 +275,7 @@ def peso_para_homologar(peso_declarado_g, peso_confirmado_g, par02_percentual, j
 MOTIVO_MINIMO = 10
 
 
+# RF-20: rejeição exige motivo com no mínimo 10 caracteres.
 def validar_motivo_rejeicao(motivo):
     """RF-20: rejeição exige motivo com no mínimo 10 caracteres."""
     if len((motivo or "").strip()) < MOTIVO_MINIMO:
@@ -266,16 +286,19 @@ def validar_motivo_rejeicao(motivo):
 # ---------------------------------------------------------------------------
 # Comercialização (RN-07, RN-08, RN-09, RN-10)
 # ---------------------------------------------------------------------------
+# RN-07: período de apuração = ano civil da data da venda.
 def periodo_apuracao(data_venda):
     """RN-07: ano civil da data da venda."""
     return data_venda.year if isinstance(data_venda, date) else int(str(data_venda)[:4])
 
 
+# RN-08 / RF-21: preço por kg maior que zero.
 def validar_preco(preco_kg_centavos):
     if preco_kg_centavos is None or preco_kg_centavos <= 0:
         raise ErroNegocio("O preço por kg deve ser maior que zero.", campo="preco", regra="RN-08")
 
 
+# RN-08: compra do lote inteiro; valor = peso × preço, arredondado a 2 casas (DECISOES D-14).
 def valor_total(peso_liquido_g, preco_kg_centavos):
     """RN-08: peso líquido (kg) × preço por kg, arredondado a duas casas (meio para cima)."""
     validar_preco(preco_kg_centavos)
@@ -283,6 +306,7 @@ def valor_total(peso_liquido_g, preco_kg_centavos):
     return int(valor.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+# RN-10 / RF-32: percentual, saldo, excedente e meta cumprida (>= 100%).
 def situacao_meta(massa_alvo_g, massa_certificada_g):
     """RN-10: meta cumprida quando certificado ≥ 100% da meta. Excedente registrado, não transferível."""
     percentual = (Decimal(massa_certificada_g) * 100 / Decimal(massa_alvo_g)) if massa_alvo_g else Decimal(0)
@@ -296,6 +320,7 @@ def situacao_meta(massa_alvo_g, massa_certificada_g):
     }
 
 
+# RF-26: valor diferente do total exige justificativa (DECISOES D-18).
 def validar_justificativa_pagamento(valor_informado_c, valor_total_c, justificativa):
     """RF-26: valor diferente do total exige justificativa. Retorna True se o valor confere."""
     if valor_informado_c is None or valor_informado_c <= 0:
@@ -308,6 +333,7 @@ def validar_justificativa_pagamento(valor_informado_c, valor_total_c, justificat
     return True
 
 
+# RN-14 / RF-31: cancelamento de comprovante exige motivo.
 def validar_motivo_cancelamento(motivo):
     """RN-14: cancelamento exige motivo."""
     if not (motivo or "").strip():
@@ -321,6 +347,7 @@ def validar_motivo_cancelamento(motivo):
 PERFIS_GLOBAIS = {"gestora", "admin"}
 
 
+# RN-12: visibilidade do detalhe completo de um lote (DECISOES D-12 para o Verificador).
 def pode_ver_lote(usuario, lote):
     """RN-12 para a tela de detalhe completo de um lote (com dados internos).
 

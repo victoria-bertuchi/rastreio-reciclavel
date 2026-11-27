@@ -24,6 +24,7 @@ def usuario():
     return g.usuario
 
 
+# RF-02: decorador que restringe cada rota aos perfis da Seção 4.
 def perfis(*permitidos):
     """RF-02: decora rotas restritas a perfis; outro perfil recebe 403 com auditoria."""
     def decorador(f):
@@ -63,6 +64,7 @@ def inicio():
     return redirect(url_for("web.login"))
 
 
+# RF-01: tela de login.
 @bp.route("/entrar", methods=["GET", "POST"])
 def login():
     erro = None
@@ -90,6 +92,7 @@ def sair():
     return redirect(url_for("web.login"))
 
 
+# RF-41: termo de uso e privacidade (LGPD).
 @bp.route("/termo", methods=["GET", "POST"])
 def termo():
     if request.method == "POST":
@@ -104,6 +107,7 @@ def termo():
 # =============================================================================
 # Painéis (RF-32 a RF-35)
 # =============================================================================
+# RF-32 a RF-35: painel por perfil.
 @bp.route("/painel")
 def painel():
     u = usuario()
@@ -134,6 +138,7 @@ def painel():
 # =============================================================================
 # Cadastros: organizações (RF-03 a RF-05)
 # =============================================================================
+# RF-03 a RF-05: cadastros de organizações.
 @bp.route("/organizacoes")
 @perfis("gestora", "admin")
 def organizacoes():
@@ -185,6 +190,7 @@ def organizacao_editar(org_id):
     return _form_organizacao(org["tipo"], org, form, materiais_sel=cadastros.materiais_do_destinatario(con(), org_id))
 
 
+# RF-03: só a Gestora altera o status da cooperativa.
 @bp.route("/organizacoes/<int:org_id>/status", methods=["POST"])
 @perfis("gestora")
 def organizacao_status(org_id):
@@ -196,6 +202,7 @@ def organizacao_status(org_id):
 # =============================================================================
 # Usuários (RF-07, RF-42) e materiais (RF-06)
 # =============================================================================
+# RF-07: gestão de usuários pelo Admin.
 @bp.route("/usuarios", methods=["GET", "POST"])
 @perfis("admin")
 def usuarios():
@@ -235,6 +242,7 @@ def usuario_senha(uid):
     return redirect(url_for("web.usuarios"))
 
 
+# RF-42: anonimização de dados pessoais.
 @bp.route("/usuarios/<int:uid>/anonimizar", methods=["POST"])
 @perfis("admin")
 def usuario_anonimizar(uid):
@@ -246,6 +254,7 @@ def usuario_anonimizar(uid):
     return redirect(url_for("web.usuarios"))
 
 
+# RF-06: catálogo de materiais.
 @bp.route("/materiais", methods=["GET", "POST"])
 @perfis("admin")
 def materiais():
@@ -274,6 +283,7 @@ def material_ativo(mid):
 # =============================================================================
 # Metas (RF-08) e parâmetros (RF-40)
 # =============================================================================
+# RF-08: metas anuais da Empresa.
 @bp.route("/metas", methods=["GET", "POST"])
 @perfis("empresa", "gestora", "admin")
 def metas():
@@ -299,6 +309,7 @@ def metas():
         (400 if erros else 200)
 
 
+# RF-40: parâmetros do sistema.
 @bp.route("/parametros", methods=["GET", "POST"])
 @perfis("admin")
 def parametros_tela():
@@ -329,6 +340,7 @@ def _form_lote(lote=None, form=None, erros=None, clone_de=None, status=200):
                            par01=parametros.obter(c, "PAR-01")), status
 
 
+# RF-15: lista de lotes com filtros e paginação.
 @bp.route("/lotes")
 @perfis("operador", "verificador", "gestora", "admin")
 def lotes_lista():
@@ -346,6 +358,7 @@ def lotes_lista():
                            cooperativas=cadastros.listar_organizacoes(con(), "cooperativa"))
 
 
+# RF-09 / RF-10: formulário de lote (rascunho).
 @bp.route("/lotes/novo", methods=["GET", "POST"])
 @perfis("operador")
 def lote_novo():
@@ -402,6 +415,7 @@ def lote_editar(lote_id):
     return _form_lote(lote, form)
 
 
+# RF-11 / RF-12 / RF-13: submissão do lote.
 @bp.route("/lotes/<int:lote_id>/submeter", methods=["POST"])
 @perfis("operador")
 def lote_submeter(lote_id):
@@ -417,6 +431,7 @@ def lote_submeter(lote_id):
     return redirect(url_for("web.lote_detalhe", lote_id=lote_id))
 
 
+# RF-17: clonar lote rejeitado.
 @bp.route("/lotes/<int:lote_id>/clonar", methods=["GET", "POST"])
 @perfis("operador")
 def lote_clonar(lote_id):
@@ -434,6 +449,7 @@ def lote_clonar(lote_id):
     return _form_lote(form=lotes.dados_para_clone(original), clone_de=original)
 
 
+# RF-16: anexos de NF-e e MTR.
 @bp.route("/lotes/<int:lote_id>/anexos", methods=["POST"])
 @perfis("operador")
 def lote_anexar(lote_id):
@@ -460,6 +476,7 @@ def anexo_baixar(anexo_id):
                                as_attachment=True, download_name=anexo["nome_arquivo"])
 
 
+# RF-14: importação de lotes por CSV.
 @bp.route("/lotes/importar", methods=["GET", "POST"])
 @perfis("operador")
 def lotes_importar():
@@ -481,6 +498,7 @@ def lotes_modelo_csv():
     return csv_resposta(importacao.modelo_csv(), "modelo_lotes.csv")
 
 
+# RF-21: publicar lote homologado.
 @bp.route("/lotes/<int:lote_id>/publicar", methods=["POST"])
 @perfis("operador")
 def lote_publicar(lote_id):
@@ -503,6 +521,7 @@ def lote_despublicar(lote_id):
 # =============================================================================
 # Verificação (RF-18 a RF-20)
 # =============================================================================
+# RF-18 a RF-20: fila e ações de verificação.
 @bp.route("/verificacao")
 @perfis("verificador", "gestora", "admin")
 def verificacao_fila():
@@ -545,6 +564,7 @@ def verificacao_rejeitar(lote_id):
 # =============================================================================
 # Vitrine, reservas e pagamentos (RF-21 a RF-26)
 # =============================================================================
+# RF-22: vitrine.
 @bp.route("/vitrine")
 @perfis("empresa", "operador", "gestora", "admin")
 def vitrine():
@@ -571,6 +591,7 @@ def vitrine_detalhe(lote_id):
                            par03=parametros.obter(con(), "PAR-03"))
 
 
+# RF-23: reservar lote.
 @bp.route("/vitrine/<int:lote_id>/reservar", methods=["POST"])
 @perfis("empresa")
 def vitrine_reservar(lote_id):
@@ -590,6 +611,7 @@ def reservas():
                            hoje=relogio.hoje_local().isoformat())
 
 
+# RF-24: aceitar ou recusar reserva.
 @bp.route("/reservas/<int:rid>/aceitar", methods=["POST"])
 @perfis("operador")
 def reserva_aceitar(rid):
@@ -612,6 +634,7 @@ def reserva_recusar(rid):
     return redirect(url_for("web.reservas"))
 
 
+# RF-26: informar e confirmar pagamento.
 @bp.route("/reservas/<int:rid>/pagamento", methods=["POST"])
 @perfis("empresa")
 def reserva_pagamento(rid):
@@ -642,6 +665,7 @@ def reserva_confirmar(rid):
 # =============================================================================
 # Comprovantes (RF-27 a RF-31)
 # =============================================================================
+# RF-27 a RF-31: comprovantes.
 @bp.route("/comprovantes")
 @perfis("empresa", "operador", "gestora", "admin")
 def comprovantes():
@@ -663,6 +687,7 @@ def comprovante_imprimir(cid):
     return render_template("comprovante_impressao.html", cp=cp, hash_ok=comercio.hash_confere(cp))
 
 
+# RF-31 / RN-14: cancelamento pela Gestora.
 @bp.route("/comprovantes/<cid>/cancelar", methods=["POST"])
 @perfis("gestora")
 def comprovante_cancelar(cid):
@@ -674,6 +699,7 @@ def comprovante_cancelar(cid):
     return redirect(url_for("web.comprovante_detalhe", cid=cid))
 
 
+# RF-29: consulta pública, sem login.
 @bp.route("/consulta")
 def consulta_publica():
     """RF-29: consulta pública, sem login."""
@@ -685,6 +711,7 @@ def consulta_publica():
 # =============================================================================
 # Relatórios (RF-36), auditoria (RF-37, RF-38), notificações (RF-39)
 # =============================================================================
+# RF-36: relatórios em CSV.
 @bp.route("/relatorios")
 @perfis("empresa", "operador", "gestora", "admin")
 def relatorios():
@@ -715,6 +742,7 @@ def relatorio_gestora():
                                                    _separador()), "painel_gestora.csv")
 
 
+# RF-37 / RF-38: trilha de auditoria e verificação de integridade.
 @bp.route("/auditoria")
 @perfis("gestora", "admin")
 def auditoria_tela():
@@ -734,6 +762,7 @@ def auditoria_verificar():
     return redirect(url_for("web.auditoria_tela"))
 
 
+# RF-39: notificações internas.
 @bp.route("/notificacoes")
 def notificacoes_tela():
     return render_template("notificacoes.html", notificacoes=notificacoes.listar(con(), usuario()))

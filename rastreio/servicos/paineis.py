@@ -11,6 +11,7 @@ from . import parametros
 from .acesso import exigir_perfil, negar
 
 
+# RF-32: soma só comprovantes válidos (cancelado sai da soma). RN-07: por ano. RN-10: meta cumprida e excedente.
 def painel_empresa(con, usuario, ano=None):
     """RF-32 / RN-07 / RN-10: meta × massa certificada (comprovantes válidos) por material e ano."""
     exigir_perfil(con, usuario, "empresa", recurso="painel.empresa")
@@ -39,6 +40,7 @@ def painel_empresa(con, usuario, ano=None):
     return linhas
 
 
+# RF-33: massa por estado, valores a receber e recebidos por mês (DECISOES D-21).
 def painel_cooperativa(con, usuario):
     """RF-33: massa por estado; valores a receber e recebidos por mês. Totais coincidem com os lotes."""
     exigir_perfil(con, usuario, "operador", recurso="painel.cooperativa")
@@ -76,6 +78,7 @@ def _filtro_periodo(de, ate, coluna):
     return where, params
 
 
+# RF-34: totais por município, material, cooperativa e empresa; tempo médio de verificação; filtro por período.
 def painel_gestora(con, usuario, de=None, ate=None):
     """RF-34: totais certificados por município, material, cooperativa e empresa; tempo médio de verificação.
 
@@ -108,6 +111,7 @@ def painel_gestora(con, usuario, de=None, ate=None):
             "por_estado": {r["estado"]: r["n"] for r in por_estado}}
 
 
+# RF-35: estimativa com fatores de PAR-09, com aviso de estimativa e fonte (ilustrativa).
 def emissoes_evitadas(con, usuario):
     """RF-35: estimativa por material usando PAR-09 (fatores ILUSTRATIVOS)."""
     fatores = parametros.obter(con, "PAR-09")
@@ -136,6 +140,7 @@ def emissoes_evitadas(con, usuario):
 SEPARADORES = {"ponto-e-virgula": ";", "virgula": ",", "tab": "\t"}
 
 
+# RF-36: CSV em UTF-8 com separador configurável (DECISOES D-23).
 def gerar_csv(cabecalho, linhas, separador=";"):
     if separador not in SEPARADORES.values():
         separador = ";"
@@ -155,6 +160,7 @@ def _brl_csv(c):
     return "" if c is None else regras.formatar_brl(c).replace("R$ ", "")
 
 
+# RF-36 / RN-12: reaproveita a listagem, que já filtra pela organização.
 def csv_lotes(con, usuario, filtros, separador):
     from .lotes import listar
     linhas, total = listar(con, usuario, filtros, pagina=1, por_pagina=1_000_000)

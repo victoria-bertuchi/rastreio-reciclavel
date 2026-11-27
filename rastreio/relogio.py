@@ -5,6 +5,7 @@ Horários são armazenados em UTC (ISO 8601) e exibidos em America/Sao_Paulo (Se
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+# Seção 5.2: fuso America/Sao_Paulo para exibição e para "hoje" (data da venda não futura).
 FUSO = ZoneInfo("America/Sao_Paulo")
 
 _deslocamento = None  # usado em testes: função que devolve o "agora" simulado
@@ -43,6 +44,7 @@ def formatar_data_hora(texto):
     return dt.strftime("%d/%m/%Y %H:%M") if dt else "—"
 
 
+# Usado pelos testes e pela carga de demonstração para simular a passagem do tempo (RF-25, RF-01, RNF-02).
 def fixar(funcao):
     global _deslocamento
     _deslocamento = funcao

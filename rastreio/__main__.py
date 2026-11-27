@@ -9,6 +9,7 @@ import argparse
 import sys
 
 
+# RNF-07: execução com um comando. RF-43: "python -m rastreio demo". RF-38: "python -m rastreio auditoria".
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m rastreio", description="Rastreio Reciclável (protótipo acadêmico)")
     parser.add_argument("comando", nargs="?", default="executar",

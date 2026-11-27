@@ -8,11 +8,13 @@ from ..db import transacao, um
 from ..dominio.erros import ErroNegocio
 from . import auditoria, parametros
 
+# RF-01: "Inválida mostra mensagem genérica" (a mesma para todos os casos, DECISOES D-26).
 MENSAGEM_GENERICA = "E-mail ou senha inválidos, ou acesso temporariamente bloqueado. Verifique os dados e tente novamente."
 TAMANHO_MINIMO_SENHA = 8
 ROUNDS_BCRYPT = 12  # custo adaptativo do bcrypt (RNF-02); os testes usam um custo menor
 
 
+# RNF-02: senhas com hash adaptativo bcrypt.
 def gerar_hash(senha):
     return bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt(rounds=ROUNDS_BCRYPT)).decode("ascii")
 
@@ -33,6 +35,7 @@ def validar_senha_nova(senha):
 _HASH_FICTICIO = None
 
 
+# RF-01: autenticação por e-mail e senha, com bloqueio após PAR-04 falhas seguidas por PAR-05 minutos.
 def autenticar(con, email, senha):
     """Retorna o usuário (dict) ou lança ErroNegocio com mensagem genérica."""
     global _HASH_FICTICIO
@@ -47,11 +50,13 @@ def autenticar(con, email, senha):
         raise ErroNegocio(MENSAGEM_GENERICA)
 
     bloqueado_ate = relogio.de_iso(usuario["bloqueado_ate"])
+    # RF-01: durante o bloqueio, nem a senha correta é aceita.
     if bloqueado_ate and bloqueado_ate > agora:
         auditoria.registrar(con, usuario["id"], "login.bloqueado", "usuario", usuario["id"], None,
                             {"bloqueado_ate": usuario["bloqueado_ate"]})
         raise ErroNegocio(MENSAGEM_GENERICA)
 
+    # RF-07: usuário desativado não entra. RF-01: contagem de falhas seguidas.
     if not usuario["ativo"] or not senha_confere(senha or "", usuario["senha_hash"]):
         with transacao(con):
             # Bloqueio vencido: a contagem recomeça.
@@ -59,6 +64,7 @@ def autenticar(con, email, senha):
             falhas += 1
             limite = parametros.obter(con, "PAR-04")
             novo_bloqueio = None
+            # RF-01: atingiu PAR-04 falhas -> bloqueio por PAR-05 minutos.
             if falhas >= limite:
                 novo_bloqueio = (agora + timedelta(minutes=parametros.obter(con, "PAR-05"))).isoformat()
                 falhas = 0
@@ -71,11 +77,13 @@ def autenticar(con, email, senha):
         raise ErroNegocio(MENSAGEM_GENERICA)
 
     with transacao(con):
+        # RF-01: login correto zera as falhas seguidas.
         con.execute("UPDATE usuario SET falhas_login = 0, bloqueado_ate = NULL WHERE id = ?", (usuario["id"],))
         auditoria.registrar(con, usuario["id"], "login.sucesso", "usuario", usuario["id"])
     return dict(um(con, "SELECT * FROM usuario WHERE id = ?", (usuario["id"],)))
 
 
+# RF-41: aceite do termo de uso e privacidade (LGPD) no primeiro acesso.
 def aceitar_termo(con, usuario):
     """RF-41: registra o aceite do termo de uso e privacidade."""
     with transacao(con):

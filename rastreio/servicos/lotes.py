@@ -10,6 +10,8 @@ CAMPOS_EDITAVEIS = ("data_venda", "material_id", "peso_bruto_g", "rejeito_g", "p
                     "destinatario_id", "nfe", "mtr", "origem", "observacoes")
 
 
+# RN-06: única porta de entrada para mudar o estado de um lote. Valida a transição da Seção 6.1,
+# atualiza o lote de forma condicional (proteção contra concorrência) e registra a auditoria (RF-37).
 def mudar_estado(con, lote, para, ator, usuario_id, campos=None, acao=None):
     """Aplica uma transição da Seção 6.1 dentro da transação corrente (RN-06).
 
@@ -35,6 +37,7 @@ def _cooperativa_do_usuario(con, usuario):
     return um(con, "SELECT * FROM organizacao WHERE id = ?", (usuario["organizacao_id"],))
 
 
+# RN-01: só Cooperativa com status ativo cria ou submete lotes.
 def _exigir_cooperativa_ativa(con, usuario):
     """RN-01: só Cooperativa com status ativo pode criar ou submeter lotes."""
     coop = _cooperativa_do_usuario(con, usuario)
@@ -44,6 +47,7 @@ def _exigir_cooperativa_ativa(con, usuario):
     return coop
 
 
+# RF-09: campos obrigatórios do lote; RF-05: destinatário aceita o material; RF-06: material ativo.
 def validar_dados_lote(con, dados, material_atual_id=None):
     """RF-09 e RF-05: valida e normaliza os campos do formulário de lote. Junta todos os erros."""
     erros, valores = {}, {}
@@ -91,6 +95,7 @@ def validar_dados_lote(con, dados, material_atual_id=None):
         pass
     if material is None:
         erros["material_id"] = "Selecione o material."
+    # RF-06: material inativo não aparece em novos lotes (DECISOES D-38).
     elif not material["ativo"] and material["id"] != material_atual_id:
         # RF-06: material inativo não aparece em novos lotes.
         erros["material_id"] = "Este material está inativo e não pode ser usado em novos lotes."
@@ -107,6 +112,7 @@ def validar_dados_lote(con, dados, material_atual_id=None):
         erros["destinatario_id"] = "Selecione um destinatário cadastrado."
     else:
         valores["destinatario_id"] = dest["id"]
+        # RF-05: "Lote só aceita destinatário cadastrado que aceite o material informado".
         if material is not None and not um(
                 con, "SELECT 1 FROM destinatario_material WHERE destinatario_id = ? AND material_id = ?",
                 (dest["id"], material["id"])):
@@ -121,6 +127,7 @@ def validar_dados_lote(con, dados, material_atual_id=None):
     return valores
 
 
+# RF-09: registrar lote como rascunho. RN-01: exige cooperativa ativa.
 def criar_rascunho(con, usuario, dados, lote_origem_id=None):
     coop = _exigir_cooperativa_ativa(con, usuario)
     valores = validar_dados_lote(con, dados)
@@ -145,6 +152,7 @@ def obter_lote(con, lote_id):
     return lote
 
 
+# RN-12: detalhe com dados internos só para quem pode ver o lote.
 def obter_lote_detalhe(con, usuario, lote_id):
     """Detalhe completo, com dados internos. Respeita RN-12."""
     lote = obter_lote(con, lote_id)
@@ -161,6 +169,7 @@ def _lote_da_cooperativa(con, usuario, lote_id):
     return lote
 
 
+# RF-09: rascunho é editável. RF-12: após a submissão, a edição é travada.
 def editar_rascunho(con, usuario, lote_id, dados):
     """RF-09: rascunho é editável. RF-12: depois de submetido, a edição é travada."""
     lote = _lote_da_cooperativa(con, usuario, lote_id)
@@ -177,6 +186,7 @@ def editar_rascunho(con, usuario, lote_id, dados):
                             {k: lote[k] for k in valores}, valores)
 
 
+# RF-11 / RN-02: NF-e e MTR únicos; indica o campo e, se for da mesma organização, o lote (DECISOES D-07, D-09).
 def conflitos_unicidade(con, lote):
     """RF-11 / RN-02: lista de conflitos de NF-e ou MTR com lotes que já saíram de Rascunho."""
     conflitos = []
@@ -193,6 +203,7 @@ def conflitos_unicidade(con, lote):
     return conflitos
 
 
+# RF-12: submeter lote (Rascunho -> Submetido). Aplica RN-01, RN-04 (RF-10) e RN-02 (RF-11).
 def submeter(con, usuario, lote_id):
     """RF-10, RF-11, RF-12, RN-01, RN-02, RN-04. Rascunho -> Submetido.
 
@@ -210,8 +221,10 @@ def submeter(con, usuario, lote_id):
              "destinatario_id": lote["destinatario_id"], "nfe": lote["nfe"], "mtr": lote["mtr"],
              "origem": lote["origem"], "observacoes": lote["observacoes"]}
     validar_dados_lote(con, dados, material_atual_id=lote["material_id"])
+    # RN-04 / RF-10: rejeito acima de PAR-01 % impede a submissão.
     regras.validar_rejeito_para_submissao(lote["peso_bruto_g"], lote["rejeito_g"], parametros.obter(con, "PAR-01"))
     with transacao(con):
+        # RF-11: validação de unicidade ao submeter.
         conflitos = conflitos_unicidade(con, lote)
         if conflitos:
             erro = ErroValidacao({c["campo"]: c["mensagem"] for c in conflitos})
@@ -224,6 +237,7 @@ def submeter(con, usuario, lote_id):
     return lote
 
 
+# RF-17 / RN-11: correção por clonagem; o clone não herda NF-e nem MTR e guarda o vínculo ao original.
 def clonar_rejeitado(con, usuario, lote_id, dados):
     """RF-17: clona lote rejeitado em novo rascunho vinculado ao original, sem herdar NF-e nem MTR."""
     original = _lote_da_cooperativa(con, usuario, lote_id)
@@ -247,6 +261,7 @@ SQL_LOTE_COMPLETO = (
     "JOIN organizacao d ON d.id = l.destinatario_id LEFT JOIN usuario v ON v.id = l.verificador_id")
 
 
+# RF-15: listar, filtrar e buscar lotes com paginação (PAR-07). RN-12: filtra pela organização.
 def listar(con, usuario, filtros=None, pagina=1, por_pagina=None):
     """RF-15: lista paginada com filtros por estado, material, período e destinatário. Respeita RN-12."""
     filtros = filtros or {}
@@ -303,6 +318,7 @@ ASSINATURAS = {
 EXTENSOES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 
+# RF-16: só PDF, PNG ou JPG até PAR-08 MB; arquivo inválido é recusado com mensagem (DECISOES D-32).
 def validar_anexo(con, nome, conteudo):
     """Aceita PDF, PNG ou JPG até PAR-08 MB, conferindo a extensão e a assinatura do arquivo."""
     import os
@@ -320,6 +336,7 @@ def validar_anexo(con, nome, conteudo):
     return mime
 
 
+# RF-16: anexar cópia de NF-e e MTR.
 def anexar(con, usuario, lote_id, tipo, nome, conteudo, pasta):
     import os
     import secrets

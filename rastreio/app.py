@@ -20,6 +20,7 @@ from .servicos.acesso import ROTULOS_PERFIL
 RAIZ = Path(__file__).resolve().parent.parent
 
 
+# RNF-02: "Nenhum segredo no código-fonte".
 def _chave_secreta(pasta):
     """RNF-02: nenhum segredo no código-fonte. A chave é gerada na primeira execução e fica fora do git."""
     arquivo = Path(pasta) / "chave_secreta.txt"
@@ -28,6 +29,7 @@ def _chave_secreta(pasta):
     return arquivo.read_text(encoding="utf-8").strip()
 
 
+# RNF-11: log de erros com data, usuário e causa.
 def _configurar_log(app, pasta):
     """RNF-11: erros em log com data, usuário e causa; o usuário vê só mensagem genérica."""
     os.makedirs(Path(pasta) / "logs", exist_ok=True)
@@ -80,6 +82,7 @@ def criar_app(config=None):
             con.close()
 
     # -------------------------------------------------------------- filtros de template (RNF-12)
+    # RNF-12: filtros de formatação brasileira usados nas telas.
     app.jinja_env.filters.update(
         kg=regras.formatar_kg, brl=regras.formatar_brl, data=regras.formatar_data,
         datahora=relogio.formatar_data_hora, cnpj=regras.formatar_cnpj,
@@ -107,6 +110,7 @@ def criar_app(config=None):
     def antes():
         g.usuario = None
         con = obter_con()
+        # RNF-02: proteção contra CSRF (token obrigatório em todo POST).
         if request.method == "POST":
             enviado = request.form.get("csrf_token", "")
             if not session.get("csrf") or not hmac.compare_digest(enviado, session["csrf"]):
@@ -116,12 +120,14 @@ def criar_app(config=None):
         uid = session.get("uid")
         if uid:
             ultimo = relogio.de_iso(session.get("ultimo_acesso"))
+            # RNF-02: sessão expira após PAR-06 minutos sem uso.
             limite = parametros.obter(con, "PAR-06") * 60
             if ultimo is None or (relogio.agora() - ultimo).total_seconds() > limite:
                 session.clear()
                 flash("Sua sessão expirou por inatividade. Entre novamente.", "aviso")
                 return redirect(url_for("web.login"))
             usuario = autenticacao.carregar_usuario(con, uid)
+            # RF-07: usuário desativado perde o acesso imediatamente.
             if usuario is None or not usuario["ativo"]:
                 session.clear()
                 return redirect(url_for("web.login"))
@@ -131,11 +137,13 @@ def criar_app(config=None):
             return None
         if g.usuario is None:
             return redirect(url_for("web.login", proximo=request.path))
+        # RF-41: sem aceite do termo, sem acesso ao sistema.
         if not g.usuario["aceite_termo_em"] and request.endpoint not in ("web.termo", "web.sair"):
             return redirect(url_for("web.termo"))
         return None
 
     @app.after_request
+    # RNF-02: proteção contra XSS e clickjacking por cabeçalhos HTTP (CSP sem scripts inline).
     def cabecalhos(resposta):
         resposta.headers.setdefault("Content-Security-Policy",
                                     "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
@@ -149,6 +157,7 @@ def criar_app(config=None):
 
     # -------------------------------------------------------------- erros
     @app.errorhandler(AcessoNegado)
+    # RF-02: erro 403 em pt-BR com evento de auditoria.
     def acesso_negado(erro):
         """RF-02: 403 com mensagem em pt-BR e evento de auditoria."""
         if not getattr(erro, "auditado", False):
@@ -177,6 +186,7 @@ def criar_app(config=None):
         return render_template("erro.html", codigo=413, mensagem="Arquivo grande demais."), 413
 
     @app.errorhandler(Exception)
+    # RNF-11: erro inesperado vai para o log; o usuário vê só uma mensagem genérica.
     def erro_geral(erro):
         if isinstance(erro, ErroNegocio):
             flash(erro.mensagem, "erro")
@@ -198,6 +208,7 @@ def criar_app(config=None):
     return app
 
 
+# RF-25: tarefa periódica de expiração de reservas (Seção 13: estratégia de agendamento, DECISOES D-02).
 def _iniciar_expiracao(app):
     """RF-25: verificação periódica (a cada 20 s) das reservas vencidas, sem intervenção humana."""
     parar = threading.Event()

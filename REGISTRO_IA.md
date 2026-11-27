@@ -61,6 +61,14 @@ Ao final, apresente um resumo de até 15 linhas com o que foi desenvolvido, os p
 
 Mensagens posteriores da responsável (pedidos de manutenção, correções) devem ser acrescentadas abaixo, também na íntegra.
 
+### Prompt 4 (na thread de desenvolvimento, sem anexos)
+
+```
+Acrescente comentários em português no código para facilitar a compreensão, indicando nos trechos principais qual requisito está sendo atendido. Não altere nenhuma linha de código e, ao final, execute os testes novamente.
+```
+
+**Como foi atendido:** foram acrescentadas 182 linhas de comentário (`# RF-xx`, `# RN-xx`, `# RNF-xx`, com referência às decisões) acima dos trechos principais dos 19 arquivos Python, e nenhuma linha existente foi alterada ou removida. A conferência foi automática: os tokens de código de cada arquivo (ignorando comentários) foram comparados com a versão anterior do git, e o diff tem 182 linhas adicionadas e 0 removidas, todas de comentário. Depois, a suíte completa foi executada de novo: 173 testes aprovados, 0 falhas, mesma cobertura (2377 instruções, 93%). O resultado está em `docs/resultado_testes.txt`.
+
 ## Como a IA trabalhou (sequência)
 
 1. Leu a proposta e o documento de requisitos inteiros (texto extraído dos PDFs).

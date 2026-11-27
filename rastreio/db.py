@@ -6,6 +6,7 @@ from pathlib import Path
 ESQUEMA = Path(__file__).with_name("schema.sql")
 
 
+# Seção 13: banco relacional (SQLite). RNF-04: chaves estrangeiras ativadas em toda conexão.
 def conectar(caminho):
     con = sqlite3.connect(str(caminho), timeout=15, isolation_level=None, check_same_thread=False)
     con.row_factory = sqlite3.Row
@@ -16,11 +17,13 @@ def conectar(caminho):
     return con
 
 
+# RNF-04: o esquema (schema.sql) aplica UNIQUE, FOREIGN KEY, CHECK e gatilhos no próprio banco.
 def criar_esquema(con):
     con.executescript(ESQUEMA.read_text(encoding="utf-8"))
 
 
 @contextmanager
+# RNF-03: reserva, pagamento e emissão são transacionais (tudo ou nada). RF-23: concorrência.
 def transacao(con):
     """Transação com bloqueio de escrita imediato (RNF-03): tudo ou nada.
 

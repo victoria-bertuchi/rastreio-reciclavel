@@ -10,6 +10,7 @@ from .acesso import exigir_perfil
 
 # Fatores ILUSTRATIVOS de emissão evitada (kg CO2e por kg de material). Não derivam de fonte
 # técnica: a equipe de desenvolvimento não podia consultar informações externas (DECISOES D-30).
+# RF-35 / PAR-09: fatores ilustrativos, sem fonte técnica (DECISOES D-30).
 FATORES_ILUSTRATIVOS = {
     "Papel/papelão": "1,00",
     "Plástico PET": "1,50",
@@ -22,6 +23,7 @@ FATORES_ILUSTRATIVOS = {
 }
 
 # chave: (descrição, valor padrão, tipo, mínimo, máximo, unidade)
+# Seção 12: parâmetros PAR-01 a PAR-09 com valor padrão e faixa válida (RF-40, DECISOES D-31).
 DEFINICOES = {
     "PAR-01": ("Rejeito máximo sobre o peso bruto", "30", "decimal", 0, 100, "%"),
     "PAR-02": ("Tolerância de divergência de peso", "5", "decimal", 0, 100, "%"),
@@ -36,6 +38,7 @@ DEFINICOES = {
 }
 
 
+# Seção 12: grava os valores padrão na primeira execução.
 def inicializar(con):
     with transacao(con):
         for chave, (_, padrao, *_resto) in DEFINICOES.items():
@@ -71,6 +74,7 @@ def listar(con):
     return resultado
 
 
+# RF-40: "valida faixa".
 def _validar(chave, texto):
     descricao, _, tipo, minimo, maximo, unidade = DEFINICOES[chave]
     texto = (texto or "").strip()
@@ -101,12 +105,14 @@ def _validar(chave, texto):
     return str(int(valor)) if tipo == "inteiro" else str(valor.normalize() if valor != 0 else 0)
 
 
+# RF-40: só o Admin altera; exige confirmação; gera evento de auditoria.
 def alterar(con, usuario, chave, valor, confirmado):
     """RF-40: exige confirmação, valida faixa e gera evento de auditoria."""
     exigir_perfil(con, usuario, "admin")
     if chave not in DEFINICOES:
         raise ErroNegocio("Parâmetro desconhecido.")
     novo = _validar(chave, valor)
+    # RF-40: "Alteração exige confirmação".
     if not confirmado:
         raise ErroNegocio("Confirme a alteração do parâmetro marcando a caixa de confirmação.", campo="confirmar")
     with transacao(con):

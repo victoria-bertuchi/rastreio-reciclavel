@@ -13,6 +13,7 @@ from . import auditoria, notificacoes, parametros
 from .acesso import exigir_perfil, negar
 from .lotes import mudar_estado, notificar_cooperativa, obter_lote
 
+# Seção 2.3 / RN-10 / RF-27: aviso de simulação exibido no comprovante e nas telas.
 AVISO_SIMULACAO = ("SIMULAÇÃO ACADÊMICA: este comprovante não tem valor jurídico e não é um Certificado de "
                    "Crédito de Reciclagem de Logística Reversa (CCRLR) real. Os dados são fictícios.")
 
@@ -28,6 +29,7 @@ def _lote_da_cooperativa(con, usuario, lote_id):
     return lote
 
 
+# RF-21: publicar lote homologado com preço por kg maior que zero (Homologado -> Publicado).
 def publicar(con, usuario, lote_id, preco_kg):
     with transacao(con):
         lote = _lote_da_cooperativa(con, usuario, lote_id)
@@ -37,6 +39,7 @@ def publicar(con, usuario, lote_id, preco_kg):
                             {"preco_kg_centavos": preco}, acao="lote.publicar")
 
 
+# RF-21 / nota da Seção 6.1: despublicar (Publicado -> Homologado).
 def despublicar(con, usuario, lote_id):
     with transacao(con):
         lote = _lote_da_cooperativa(con, usuario, lote_id)
@@ -46,6 +49,7 @@ def despublicar(con, usuario, lote_id):
 # ---------------------------------------------------------------------------
 # Vitrine (RF-22): somente Publicados, sem NF-e/MTR nem dados internos.
 # ---------------------------------------------------------------------------
+# RF-22 / RN-12: a vitrine não expõe NF-e, MTR nem outros dados internos (DECISOES D-33).
 CAMPOS_VITRINE = ("l.id, l.material_id, m.nome AS material_nome, l.peso_homologado_g, l.preco_kg_centavos, "
                   "l.data_venda, c.id AS cooperativa_id, c.razao_social AS cooperativa_nome, "
                   "c.municipio AS cooperativa_municipio, c.uf AS cooperativa_uf")
@@ -58,6 +62,7 @@ ORDENACOES = {
 }
 
 
+# RF-22: vitrine com filtros (material, município, faixa de preço, cooperativa) e ordenação.
 def vitrine(con, usuario, filtros=None, pagina=1):
     exigir_perfil(con, usuario, "empresa", "gestora", "admin", "operador", recurso="vitrine")
     filtros = filtros or {}
@@ -105,6 +110,8 @@ def municipios_vitrine(con):
 # ---------------------------------------------------------------------------
 # Reservas (RF-23, RF-24, RF-25, RN-09)
 # ---------------------------------------------------------------------------
+# RF-23 / RN-09: reservar lote (Publicado -> Reservado). Duas reservas simultâneas: só uma tem sucesso.
+# RNF-03: tudo na mesma transação; a atualização condicional do estado e o índice único garantem a exclusividade.
 def reservar(con, usuario, lote_id):
     """Publicado -> Reservado. Concorrência: só uma reserva simultânea tem sucesso (RF-23, RNF-03)."""
     exigir_perfil(con, usuario, "empresa", recurso="reserva.criar")
@@ -116,6 +123,7 @@ def reservar(con, usuario, lote_id):
                 raise ErroNegocio("Este lote não está mais disponível: ele já foi reservado por outra empresa "
                                   "ou retirado da vitrine.", regra="RN-09")
             agora = relogio.agora()
+            # RF-23 / RN-09: define o prazo de expiração (PAR-03 horas).
             expira = agora + timedelta(hours=parametros.obter(con, "PAR-03"))
             lote = mudar_estado(con, lote, regras.RESERVADO, "empresa", usuario["id"], {}, acao="lote.reservar")
             valor = regras.valor_total(lote["peso_homologado_g"], lote["preco_kg_centavos"])
@@ -129,6 +137,7 @@ def reservar(con, usuario, lote_id):
             notificar_cooperativa(con, lote, f"Lote nº {lote_id} reservado por {usuario.get('organizacao_nome') or 'uma empresa'}."
                                              f" Aceite ou recuse até {relogio.formatar_data_hora(expira.isoformat())}.")
             return cur.lastrowid
+    # RF-23: a outra empresa recebe mensagem clara.
     except sqlite3.IntegrityError:
         raise ErroNegocio("Este lote acabou de ser reservado por outra empresa.", regra="RN-09")
 
@@ -157,6 +166,7 @@ def _reserva_da_empresa(con, usuario, reserva_id):
     return reserva, obter_lote(con, reserva["lote_id"])
 
 
+# RF-24: a Cooperativa aceita a reserva (o lote continua Reservado, DECISOES D-16).
 def aceitar(con, usuario, reserva_id):
     expirar_reservas(con)
     with transacao(con):
@@ -172,6 +182,7 @@ def aceitar(con, usuario, reserva_id):
                                            f"Sua reserva do lote nº {lote['id']} foi aceita. Informe o pagamento.")
 
 
+# RF-24: recusa devolve o lote a Publicado e notifica a Empresa (RF-39).
 def recusar(con, usuario, reserva_id):
     """RF-24: recusa devolve o lote a Publicado e notifica a Empresa."""
     expirar_reservas(con)
@@ -188,6 +199,7 @@ def recusar(con, usuario, reserva_id):
                                            f"A cooperativa recusou sua reserva do lote nº {lote['id']}.")
 
 
+# RF-25 / RN-09: reserva sem aceite vencida volta o lote a Publicado sem intervenção humana.
 def expirar_reservas(con):
     """RF-25 / RN-09: reservas pendentes (sem aceite) vencidas voltam o lote a Publicado. Retorna quantas expiraram."""
     agora = relogio.agora_iso()
@@ -213,6 +225,7 @@ def expirar_reservas(con):
     return n
 
 
+# Seção 10: "minhas reservas e pagamentos". RN-12: cada perfil vê só o que é seu.
 def listar_reservas(con, usuario):
     expirar_reservas(con)
     sql = ("SELECT r.*, l.estado AS lote_estado, l.peso_homologado_g, l.preco_kg_centavos, m.nome AS material_nome,"
@@ -232,6 +245,7 @@ def listar_reservas(con, usuario):
 # ---------------------------------------------------------------------------
 # Pagamento simulado (RF-26) e emissão do comprovante (RF-27, RF-28)
 # ---------------------------------------------------------------------------
+# RF-26: a Empresa informa data e valor do pagamento (simulado).
 def informar_pagamento(con, usuario, reserva_id, data_pagamento, valor, justificativa=None):
     with transacao(con):
         reserva, lote = _reserva_da_empresa(con, usuario, reserva_id)
@@ -257,6 +271,7 @@ def informar_pagamento(con, usuario, reserva_id, data_pagamento, valor, justific
         return confere
 
 
+# RF-26 / RF-27 / RNF-03: a Cooperativa confirma; Reservado -> Pago -> Certificado em uma só transação.
 def confirmar_pagamento(con, usuario, reserva_id):
     """Reservado -> Pago -> Certificado em uma única transação (RNF-03), com emissão do comprovante.
 
@@ -277,6 +292,7 @@ def _confirmar_pagamento(con, usuario, reserva_id):
         reserva, lote = _reserva_da_cooperativa(con, usuario, reserva_id)
         if reserva["estado"] != "aceita" or not reserva["pagamento_informado_em"]:
             raise ErroNegocio("Não há pagamento informado pela empresa para confirmar nesta reserva.")
+        # RF-26: valor diferente do total não gera comprovante (DECISOES D-18).
         if reserva["pagamento_valor_centavos"] != reserva["valor_total_centavos"]:
             raise ErroNegocio(
                 f"O valor informado ({regras.formatar_brl(reserva['pagamento_valor_centavos'])}) é diferente do total "
@@ -292,6 +308,7 @@ def _confirmar_pagamento(con, usuario, reserva_id):
     return comprovante_id
 
 
+# RF-27: hash SHA-256 dos dados do comprovante.
 def calcular_hash_comprovante(dados):
     campos = {k: dados[k] for k in ("id", "empresa_id", "empresa_cnpj", "lote_id", "material", "massa_liquida_g",
                                      "periodo", "valor_centavos", "emitido_em")}
@@ -299,12 +316,14 @@ def calcular_hash_comprovante(dados):
     return hashlib.sha256(bruto.encode("utf-8")).hexdigest()
 
 
+# RF-27: emissão automática do comprovante, com ID único, dados do lote, hash e aviso de simulação.
 def emitir_comprovante(con, lote, reserva):
     """RF-27 / RF-28 / RN-02 / RN-10. Pago -> Certificado pelo sistema.
 
     Deve rodar dentro da transação da confirmação. Uma segunda emissão para o mesmo lote falha e gera
     evento de auditoria (registrado depois do desfazimento da transação).
     """
+    # RF-28 / RN-02: impede dupla contagem (um comprovante válido por lote, DECISOES D-15).
     existente = um(con, "SELECT id FROM comprovante WHERE lote_id = ? AND status = 'valido'", (lote["id"],))
     if existente:
         erro = ErroNegocio(f"O lote nº {lote['id']} já possui o comprovante {existente['id']} válido. "
@@ -313,6 +332,7 @@ def emitir_comprovante(con, lote, reserva):
         raise erro
     empresa = um(con, "SELECT * FROM organizacao WHERE id = ?", (reserva["empresa_id"],))
     material = um(con, "SELECT nome FROM material WHERE id = ?", (lote["material_id"],))
+    # RN-07: período = ano da data da venda. RN-10: massa = peso líquido homologado.
     periodo = regras.periodo_apuracao(lote["data_venda"])
     dados = {
         "id": f"RR-{periodo}-{secrets.token_hex(5).upper()}",
@@ -333,6 +353,7 @@ def emitir_comprovante(con, lote, reserva):
     return dados["id"]
 
 
+# RF-28: tentativa de segundo comprovante falha e gera evento de auditoria.
 def tentar_emitir_comprovante(con, lote_id, reserva_id, usuario_id=None):
     """Emite um comprovante isoladamente. Usado para provar RF-28: se já houver comprovante válido, falha,
     nada muda (RNF-03) e um evento de auditoria da tentativa é registrado."""
@@ -358,6 +379,7 @@ SQL_COMPROVANTE = (
     "JOIN organizacao c ON c.id = l.cooperativa_id")
 
 
+# Seção 10: lista de comprovantes. RN-12: só os da própria organização.
 def listar_comprovantes(con, usuario):
     if usuario["perfil"] == "empresa":
         return todos(con, SQL_COMPROVANTE + " WHERE cp.empresa_id = ? ORDER BY cp.emitido_em DESC",
@@ -383,6 +405,7 @@ def obter_comprovante(con, usuario, comprovante_id):
     return cp
 
 
+# RF-27: recalcula o hash para conferir que os dados não foram alterados.
 def hash_confere(cp):
     dados = {"id": cp["id"], "empresa_id": cp["empresa_id"], "empresa_cnpj": cp["empresa_cnpj"],
              "lote_id": cp["lote_id"], "material": cp["material_nome"], "massa_liquida_g": cp["massa_liquida_g"],
@@ -390,6 +413,7 @@ def hash_confere(cp):
     return calcular_hash_comprovante(dados) == cp["hash"]
 
 
+# RF-29: consulta pública sem login; não mostra valor nem dados de contato (DECISOES D-34).
 def consulta_publica(con, comprovante_id):
     """RF-29: sem login. Mostra situação, material, massa e período; sem valor nem contatos."""
     cp = um(con, "SELECT cp.id, cp.status, cp.periodo, cp.massa_liquida_g, cp.emitido_em, cp.hash, "
@@ -398,6 +422,7 @@ def consulta_publica(con, comprovante_id):
     return dict(cp) if cp else None
 
 
+# RF-31 / RN-14: só a Gestora cancela, com motivo; o lote volta a Homologado e fica publicável.
 def cancelar_comprovante(con, usuario, comprovante_id, motivo):
     """RN-14 / RF-31: só a Gestora, com motivo; devolve o lote a Homologado (publicável de novo)."""
     exigir_perfil(con, usuario, "gestora", recurso="comprovante.cancelar")

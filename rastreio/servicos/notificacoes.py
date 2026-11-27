@@ -5,6 +5,7 @@ from . import auditoria
 from .acesso import negar
 
 
+# RF-39: notificação interna de mudança de estado.
 def notificar_usuario(con, usuario_id, mensagem):
     con.execute("INSERT INTO notificacao (usuario_id, mensagem, lida, criada_em) VALUES (?, ?, 0, ?)",
                 (usuario_id, mensagem, relogio.agora_iso()))
@@ -15,6 +16,7 @@ def notificar_organizacao(con, organizacao_id, mensagem):
         notificar_usuario(con, u["id"], mensagem)
 
 
+# RF-39: lista com lido e não lido, só do próprio usuário.
 def listar(con, usuario):
     return todos(con, "SELECT * FROM notificacao WHERE usuario_id = ? ORDER BY lida, id DESC LIMIT 200",
                  (usuario["id"],))
@@ -25,6 +27,7 @@ def nao_lidas(con, usuario):
               (usuario["id"],))["n"]
 
 
+# RF-39: "visível só ao destinatário" (outro usuário recebe 403).
 def marcar_lida(con, usuario, notificacao_id, lida=True):
     n = um(con, "SELECT * FROM notificacao WHERE id = ?", (notificacao_id,))
     if n is None or n["usuario_id"] != usuario["id"]:

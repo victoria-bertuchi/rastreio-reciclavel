@@ -10,6 +10,7 @@ from .lotes import SQL_LOTE_COMPLETO, mudar_estado, notificar_cooperativa, obter
 MOTIVO_IMPORTADA = "origem importada"
 
 
+# RF-18: fila de verificação (Submetido e Em verificação), ordenada pela data de submissão.
 def fila(con, usuario):
     """RF-18: só lotes Submetidos ou Em verificação, ordenados pela data de submissão."""
     exigir_perfil(con, usuario, "verificador", "gestora", "admin", recurso="verificacao.fila")
@@ -17,6 +18,7 @@ def fila(con, usuario):
                                          "ORDER BY l.submetido_em, l.id")
 
 
+# RF-19: abrir lote para verificação (Submetido -> Em verificação) registrando quem abriu.
 def abrir(con, usuario, lote_id):
     """RF-19: Submetido -> Em verificação, registrando quem abriu.
 
@@ -35,6 +37,8 @@ def abrir(con, usuario, lote_id):
                             {"verificador_id": usuario["id"], "verificacao_iniciada_em": agora},
                             acao="lote.abrir_verificacao")
         if regras.origem_inelegivel(lote["origem"]):
+            # RN-03 / RF-13: lote importado é rejeitado automaticamente pelo sistema, na transição
+            # Em verificação -> Rejeitado, a única que a Seção 6.1 permite ao sistema (CONFLITO registrado em DECISOES D-08).
             lote = mudar_estado(con, lote, regras.REJEITADO, "sistema", None,
                                 {"motivo_rejeicao": MOTIVO_IMPORTADA, "decidido_em": agora},
                                 acao="lote.rejeicao_automatica")
@@ -42,6 +46,7 @@ def abrir(con, usuario, lote_id):
         return lote
 
 
+# RF-19: outro Verificador vê "em análise por X" e não decide (DECISOES D-13).
 def _lote_em_analise_por(con, usuario, lote_id):
     exigir_perfil(con, usuario, "verificador", recurso="verificacao.decidir")
     lote = obter_lote(con, lote_id)
@@ -54,6 +59,7 @@ def _lote_em_analise_por(con, usuario, lote_id):
     return lote
 
 
+# RF-20 / RN-05: homologação com peso confirmado (Em verificação -> Homologado).
 def homologar(con, usuario, lote_id, peso_confirmado_kg, justificativa=None):
     """RF-20 / RN-05: homologa com o peso declarado (dentro da tolerância) ou com o menor dos dois pesos."""
     with transacao(con):
@@ -71,6 +77,7 @@ def homologar(con, usuario, lote_id, peso_confirmado_kg, justificativa=None):
         return lote
 
 
+# RF-20: rejeição com motivo de no mínimo 10 caracteres (Em verificação -> Rejeitado).
 def rejeitar(con, usuario, lote_id, motivo, peso_confirmado_kg=None):
     with transacao(con):
         lote = _lote_em_analise_por(con, usuario, lote_id)

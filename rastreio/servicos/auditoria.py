@@ -23,6 +23,7 @@ def _json(valor):
     return json.dumps(valor, ensure_ascii=False, sort_keys=True, default=str)
 
 
+# RF-37: hash SHA-256 de cada evento, incluindo o hash do evento anterior (encadeamento).
 def calcular_hash(evento):
     conteudo = {
         "usuario_id": evento["usuario_id"],
@@ -38,6 +39,7 @@ def calcular_hash(evento):
     return hashlib.sha256(bruto.encode("utf-8")).hexdigest()
 
 
+# RNF-10 / RF-42: nome e e-mail não ficam na trilha, para que a anonimização seja efetiva (DECISOES D-24).
 def sem_dados_pessoais(registro):
     """RNF-10 / RF-42: a trilha não guarda nome nem e-mail de usuários (ver DECISOES D-24)."""
     if registro is None:
@@ -49,9 +51,12 @@ def sem_dados_pessoais(registro):
     return dados
 
 
+# RF-37 / RNF-09: inclusão de evento (usuário, data e hora, ação, entidade, antes, depois, hash anterior).
+# Somente inclusão: não há função de edição nem de exclusão; gatilhos no banco impedem UPDATE/DELETE.
 def registrar(con, usuario_id, acao, entidade, entidade_id=None, antes=None, depois=None):
     """Inclui um evento. Deve ser chamado dentro da transação da ação auditada."""
     with transacao(con):
+        # RF-37: busca o hash do evento anterior para encadear.
         ultimo = um(con, "SELECT hash FROM evento_auditoria ORDER BY id DESC LIMIT 1")
         evento = {
             "usuario_id": usuario_id,
@@ -78,6 +83,7 @@ def registrar_isolado(con, *args, **kwargs):
     return registrar(con, *args, **kwargs)
 
 
+# RF-38: recalcula a cadeia e aponta o primeiro evento inconsistente.
 def verificar_cadeia(con):
     """RF-38: recalcula a cadeia e aponta o primeiro evento inconsistente.
 
@@ -97,6 +103,7 @@ def verificar_cadeia(con):
     return {"ok": True, "total": total, "primeiro_inconsistente": None, "motivo": None}
 
 
+# Seção 10: tela de trilha de auditoria (filtros e paginação PAR-07).
 def listar(con, entidade=None, entidade_id=None, acao=None, pagina=1, por_pagina=20):
     filtros, params = [], []
     if entidade:
