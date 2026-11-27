@@ -83,6 +83,14 @@ Caso encontre algum problema, faça a correção, execute novamente os testes e 
 
 Também acrescentou 8 testes. A suíte foi executada de novo: 181 aprovados, 0 falhas. Nenhum requisito não implementado foi encontrado. As decisões mantidas que divergem da letra do documento estão em DECISOES D-49. Detalhes em DECISOES D-46 a D-49 e PENDENCIAS §6.
 
+### Prompt 6 (na thread de desenvolvimento, sem anexos)
+
+```
+Descreva o passo a passo para executar o sistema em um computador com Windows, desde a instalação, e elabore um roteiro de demonstração de cerca de 5 minutos para a apresentação, indicando com qual usuário acessar, o que mostrar em cada tela e em que ordem.
+```
+
+**Como foi atendido:** a IA escreveu um documento separado com a instalação no Windows (Python, bibliotecas, carga de demonstração, execução e recomeço do zero) e um roteiro de 5 minutos em 6 blocos, com usuário, tela e lote de cada passo. O código não foi alterado. O fluxo do roteiro foi conferido em Linux com uma carga nova dos dados. A execução no Windows não foi testada (PENDENCIAS.md).
+
 ## Como a IA trabalhou (sequência)
 
 1. Leu a proposta e o documento de requisitos inteiros (texto extraído dos PDFs).
