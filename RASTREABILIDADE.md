@@ -81,7 +81,7 @@ Todos os testes citados passaram na execução registrada em `docs/resultado_tes
 | RNF-04 | ✅ | `schema.sql`; `test_unicidade_aplicada_no_banco`, `test_cnpj_unico_tambem_no_banco`, `test_uma_reserva_ativa_por_lote_no_banco` | — |
 | RNF-05 | 🟡 | templates, `static/estilo.css`, `test_formulario_com_erro_mantem_dados_e_indica_campos`, `docs/resultado_navegador.txt` | WCAG não auditado por completo (Pendência §1) |
 | RNF-06 | 🟡 | `docs/resultado_navegador.txt` (somente Chrome) | Firefox não testado (Pendência §1) |
-| RNF-07 | 🟡 | README (3 comandos) | Testado só no Linux (Pendência §1) |
+| RNF-07 | 🟡 | README (3 comandos) | Testado no Linux e no Windows; macOS não testado (Pendência §1) |
 | RNF-08 | ✅ | camadas `dominio/`, `servicos/`, `web/`; cobertura de 99% em `dominio/regras.py` e 93% no total | Cobertura medida por arquivo (Pendência §1) |
 | RNF-09 | ✅ | `auditoria.registrar` em todos os serviços que alteram dados, inclusive inicialização e carga; `test_toda_acao_gera_evento_com_antes_e_depois`, `test_inicializacao_dos_parametros_gera_auditoria`, `test_carga_demo_audita_todas_as_alteracoes` | D-47 |
 | RNF-10 | ✅ | só nome e e-mail em `usuario`; trilha sem dados pessoais (D-24); `test_anonimizacao_preserva_auditoria` | — |
