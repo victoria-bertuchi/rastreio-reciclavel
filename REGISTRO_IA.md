@@ -89,7 +89,7 @@ Também acrescentou 8 testes. A suíte foi executada de novo: 181 aprovados, 0 f
 Descreva o passo a passo para executar o sistema em um computador com Windows, desde a instalação, e elabore um roteiro de demonstração de cerca de 5 minutos para a apresentação, indicando com qual usuário acessar, o que mostrar em cada tela e em que ordem.
 ```
 
-**Como foi atendido:** a IA escreveu um documento separado com a instalação no Windows (Python, bibliotecas, carga de demonstração, execução e recomeço do zero) e um roteiro de 5 minutos em 6 blocos, com usuário, tela e lote de cada passo. O código não foi alterado. O fluxo do roteiro foi conferido em Linux com uma carga nova dos dados. A execução no Windows não foi testada (PENDENCIAS.md).
+**Como foi atendido:** a IA escreveu um documento separado com a instalação no Windows (Python, bibliotecas, carga de demonstração, execução e recomeço do zero) e um roteiro de 5 minutos em 6 blocos, com usuário, tela e lote de cada passo. O código não foi alterado. O fluxo do roteiro foi conferido em Linux com uma carga nova dos dados. A execução no Windows foi testada na máquina da responsável pelo desenvolvimento.
 
 ## Como a IA trabalhou (sequência)
 
